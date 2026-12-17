@@ -9,3 +9,11 @@ export async function createEvent(eventName: string, price: number, quantity: nu
     );
     return result.rows[0];
 }
+
+export async function getEvents(minQuantity = 0) {
+    const result = await db.query(
+        `SELECT * FROM events WHERE quantity > $1 ORDER BY created_at ASC;`,
+        [minQuantity]
+    );
+    return result.rows;
+}
