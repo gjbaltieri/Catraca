@@ -17,3 +17,11 @@ export async function getEvents(minQuantity = 0) {
     );
     return result.rows;
 }
+
+export async function getEventById(id: number) {
+    const result = await db.query(
+        `SELECT * FROM events WHERE id = $1;`,
+        [id]
+    );
+    return result.rows[0] ?? null;
+}

@@ -1,7 +1,7 @@
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express'
 import * as z from "zod";
-import { createEvent, getEvents } from './repository/eventsRepository'
+import { createEvent, getEventById, getEvents } from './repository/eventsRepository'
 
 const app = express()
 const createEventSchema = z.object({
@@ -9,6 +9,8 @@ const createEventSchema = z.object({
     price: z.number().min(0),
     quantity: z.number().int().min(1)
 });
+const eventIdSchema = z.coerce.number().int().positive()
+
 app.use(express.json())
 
 app.post('/events', async (req, res) => {
@@ -26,6 +28,20 @@ app.post('/events', async (req, res) => {
 app.get('/events', async (req, res) => {
     const events = await getEvents()
     return res.status(200).json(events)
+
+
+})
+
+app.get('/events/:id', async (req, res) => {
+    const result = eventIdSchema.safeParse(req.params.id)
+    if (!result.success) {
+        return res.status(400).json({ error: 'ID inválido.' })
+    }
+    const event = await getEventById(result.data)
+    if (!event) {
+        return res.status(404).json({ error: 'Evento não encontrado' })
+    }
+    return res.status(200).json(event)
 
 
 })
