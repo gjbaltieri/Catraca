@@ -77,3 +77,11 @@ export async function createOrder(
         client.release();
     }
 }
+
+export async function getOrderById(id: number) {
+    const result = await db.query(
+        `SELECT * FROM orders WHERE id = $1;`,
+        [id]
+    );
+    return result.rows[0] ?? null;
+}
