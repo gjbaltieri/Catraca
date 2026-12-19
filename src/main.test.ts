@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, it, mock } from 'node:test';
 import type { PoolClient } from 'pg';
 import { db } from './database/connection';
-import { createOrder } from './repository/ordersRepository';
+import { createOrder, getOrderById } from './repository/ordersRepository';
 
 type QueryResult = { rows: Record<string, unknown>[] };
 type QueryStep = QueryResult | Error;
@@ -170,5 +170,34 @@ describe('createOrder', () => {
         assert.match(controlled.queries[controlled.queries.length - 1]!.sql, /ROLLBACK/i);
         assert.equal(poolCalls, 2);
         assert.equal(controlled.wasReleased(), true);
+    });
+});
+
+describe('getOrderById', () => {
+    it('retorna o pedido encontrado ou null quando não existir', async () => {
+        const expectedOrder = { id: 42, event_id: 1, customer_email: 'cliente@exemplo.com', quantity: 2 };
+        let call = 0;
+        const queryMock = mock.method(db, 'query', async () => {
+            call += 1;
+            return { rows: call === 1 ? [expectedOrder] : [] };
+        });
+
+        const found = await getOrderById(42);
+        const missing = await getOrderById(999999);
+
+        assert.equal(queryMock.mock.callCount(), 2);
+        const [sql, params] = queryMock.mock.calls[0]?.arguments as unknown as [string, unknown[]];
+        assert.match(sql, /SELECT\s+\*\s+FROM\s+orders\s+WHERE\s+id\s*=\s*\$1/i);
+        assert.deepEqual(params, [42]);
+        assert.deepEqual(found, expectedOrder);
+        assert.equal(missing, null);
+    });
+
+    it('propaga erro quando o banco de dados falhar', async () => {
+        mock.method(db, 'query', async () => {
+            throw new Error('database timeout');
+        });
+
+        await assert.rejects(() => getOrderById(1), { message: 'database timeout' });
     });
 });

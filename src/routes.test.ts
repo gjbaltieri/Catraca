@@ -365,6 +365,49 @@ describe('Catraca API — Testes de Integração HTTP', () => {
             assert.equal(drainStock.status, 201);
             assert.equal(zeroStockPurchase.status, 409);
         });
+
+        it('GET /orders/:id deve retornar 200 com o pedido salvo', async () => {
+            // Arrange
+            const event = await createTestEvent('Evento Consulta Pedido', 90, 5);
+            const eventId = Number(event.id);
+            const key = `key-get-order-${Date.now()}`;
+            const created = await requestJson<OrderResponse>('/orders', {
+                method: 'POST',
+                headers: { 'Idempotency-Key': key },
+                body: JSON.stringify({ eventId, email: 'consulta@exemplo.com', quantity: 2 }),
+            });
+            assert.equal(created.status, 201);
+
+            // Act
+            const res = await requestJson<OrderResponse['order']>(`/orders/${created.body.order.id}`);
+
+            // Assert
+            assert.equal(res.status, 200);
+            assert.equal(res.body.id, created.body.order.id);
+            assert.equal(Number(res.body.event_id), eventId);
+            assert.equal(res.body.customer_email, 'consulta@exemplo.com');
+            assert.equal(res.body.quantity, 2);
+            assert.equal(res.body.status, 'CONFIRMED');
+            assert.equal(res.body.idempotency_key, key);
+        });
+
+        it('GET /orders/:id com ID inválido (abc, 0, -5) deve retornar 400 e inexistente (999999) deve retornar 404', async () => {
+            // Arrange / Act
+            const [abcRes, zeroRes, negRes, notFoundRes] = await Promise.all([
+                requestJson<{ error: string }>('/orders/abc'),
+                requestJson<{ error: string }>('/orders/0'),
+                requestJson<{ error: string }>('/orders/-5'),
+                requestJson<{ error: string }>('/orders/999999'),
+            ]);
+
+            // Assert
+            assert.equal(abcRes.status, 400);
+            assert.equal(abcRes.body.error, 'ID inválido.');
+            assert.equal(zeroRes.status, 400);
+            assert.equal(negRes.status, 400);
+            assert.equal(notFoundRes.status, 404);
+            assert.equal(notFoundRes.body.error, 'Pedido não encontrado');
+        });
     });
 
     describe('Idempotência', () => {
