@@ -1,0 +1,79 @@
+import { db } from '../database/connection';
+
+export async function createOrder(
+    eventId: number,
+    customerEmail: string,
+    quantity: number,
+    idempotencyKey: string
+) {
+    if (idempotencyKey) {
+        const existing = await db.query(
+            `SELECT * FROM orders WHERE idempotency_key = $1`,
+            [idempotencyKey]
+        );
+        if (existing.rows[0]) {
+            return { order: existing.rows[0], alreadyExisted: true };
+        }
+    }
+
+    const client = await db.connect();
+
+    try {
+        await client.query('BEGIN');
+
+        const eventRes = await client.query(
+            `SELECT quantity FROM events WHERE id = $1 FOR UPDATE`,
+            [eventId]
+        );
+        const event = eventRes.rows[0];
+
+        if (!event) {
+            await client.query('ROLLBACK');
+            return { error: 'NOT_FOUND' as const };
+        }
+        const existingInTx = await client.query(
+            `SELECT * FROM orders WHERE idempotency_key = $1`,
+            [idempotencyKey]
+        );
+        if (existingInTx.rows[0]) {
+            await client.query('ROLLBACK');
+            return { order: existingInTx.rows[0], alreadyExisted: true };
+        }
+
+        if (event.quantity < quantity) {
+            await client.query('ROLLBACK');
+            return { error: 'SOLD_OUT' as const };
+        }
+
+        await client.query(
+            `UPDATE events SET quantity = quantity - $1 WHERE id = $2`,
+            [quantity, eventId]
+        );
+
+        const orderRes = await client.query(
+            `INSERT INTO orders (event_id, customer_email, quantity, status, idempotency_key)
+             VALUES ($1, $2, $3, 'CONFIRMED', $4)
+             RETURNING *`,
+            [eventId, customerEmail, quantity, idempotencyKey]
+        );
+
+        await client.query('COMMIT');
+        return { order: orderRes.rows[0], alreadyExisted: false };
+    } catch (err: any) {
+        await client.query('ROLLBACK');
+
+        if (err.code === '23505' && idempotencyKey) {
+            const existing = await db.query(
+                `SELECT * FROM orders WHERE idempotency_key = $1`,
+                [idempotencyKey]
+            );
+            if (existing.rows[0]) {
+                return { order: existing.rows[0], alreadyExisted: true };
+            }
+        }
+
+        throw err;
+    } finally {
+        client.release();
+    }
+}

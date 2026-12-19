@@ -2,6 +2,7 @@ import express from 'express';
 import type { Request, Response, NextFunction } from 'express'
 import * as z from "zod";
 import { createEvent, getEventById, getEvents } from './repository/eventsRepository'
+import { createOrder } from './repository/ordersRepository';
 
 const app = express()
 const createEventSchema = z.object({
@@ -10,6 +11,11 @@ const createEventSchema = z.object({
     quantity: z.number().int().min(1)
 });
 const eventIdSchema = z.coerce.number().int().positive()
+const reservSchema = z.object({
+    eventId: z.number().int().positive(),
+    email: z.email(),
+    quantity: z.number().int().positive()
+})
 
 app.use(express.json())
 
@@ -28,8 +34,6 @@ app.post('/events', async (req, res) => {
 app.get('/events', async (req, res) => {
     const events = await getEvents()
     return res.status(200).json(events)
-
-
 })
 
 app.get('/events/:id', async (req, res) => {
@@ -44,6 +48,28 @@ app.get('/events/:id', async (req, res) => {
     return res.status(200).json(event)
 
 
+})
+
+app.post('/orders', async (req, res) => {
+    const result = reservSchema.safeParse(req.body);
+
+    if (!result.success) {
+        return res.status(400).json({ error: result.error.issues })
+    }
+    const idempotencyKey = req.header('Idempotency-Key')?.trim();
+    if (!idempotencyKey) {
+        return res.status(400).json({ error: 'Header Idempotency-Key é obrigatório' });
+    }
+    const { eventId, email, quantity } = result.data;
+    const orderResult = await createOrder(eventId, email, quantity, idempotencyKey)
+    if ('error' in orderResult) {
+        if (orderResult.error === 'NOT_FOUND') {
+            return res.status(404).json({ error: 'Evento não encontrado' });
+        }
+        return res.status(409).json({ error: 'Ingressos esgotados' });
+    }
+    const status = orderResult.alreadyExisted ? 200 : 201;
+    return res.status(status).json(orderResult)
 })
 
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {

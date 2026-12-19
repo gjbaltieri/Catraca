@@ -7,3 +7,13 @@ CREATE TABLE events (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     published_at TIMESTAMPTZ
 );
+
+CREATE TABLE orders (
+  id SERIAL PRIMARY KEY,
+  event_id BIGINT NOT NULL REFERENCES events(id),
+  customer_email TEXT NOT NULL,
+  quantity INT NOT NULL CHECK (quantity > 0),
+  status TEXT NOT NULL,
+  idempotency_key TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
