@@ -4,8 +4,18 @@ import * as z from "zod";
 import { createEvent, getEventById, getEvents } from './repository/eventsRepository'
 import { createPendingOrder, getOrderById } from './repository/ordersRepository';
 import { ordersDlq, ordersQueue } from './queue/ordersQueue';
+import path from 'path';
+
+import fs from 'node:fs'
+
 
 const app = express()
+const publicPath = path.join(import.meta.dirname, '..', 'public')
+
+app.use(express.static(publicPath))
+app.use(express.json())
+
+
 const createEventSchema = z.object({
     name: z.string().trim().min(3),
     price: z.number().min(0),

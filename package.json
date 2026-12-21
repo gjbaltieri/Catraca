@@ -5,7 +5,10 @@
   "main": "index.js",
   "scripts": {
     "dev": "tsx watch src/main.ts",
-    "test": "tsx --test",
+    "test": "tsx --test src/main.test.ts src/repository/eventsRepository.test.ts",
+    "test:unit": "tsx --test --test-reporter=./scripts/compact-reporter.mjs src/main.test.ts src/repository/eventsRepository.test.ts",
+    "test:e2e": "tsx --test --test-reporter=./scripts/compact-reporter.mjs src/routes.test.ts",
+    "test:all": "tsx --test",
     "test:short": "tsx --test --test-reporter=./scripts/compact-reporter.mjs",
     "worker": "tsx watch src/workers/ordersWorker.ts",
     "benchmark": "tsx scripts/benchmark.ts"

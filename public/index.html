@@ -1,0 +1,2756 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catraca · Painel Técnico de Concorrência</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --br-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      --br-font-mono: 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+      --br-radius-sm: 4px;
+      --br-radius-md: 6px;
+      --br-radius-lg: 8px;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --br-canvas: #141413;
+      --br-surface: #1C1C1A;
+      --br-surface-alt: #282825;
+      --br-border: #3A3934;
+      --br-border-strong: #9B9A91;
+      --br-primary: #D5A85A;
+      --br-text: #F0EEE8;
+      --br-muted: #9B9A91;
+      --br-positive: #85B89A;
+      --br-negative: #D87B75;
+      --br-soft-accent: #342E24;
+      --br-positive-bg: #243129;
+      --br-negative-bg: #382725;
+      --br-focus-ring: 0 0 0 2px #1C1C1A, 0 0 0 4px #D5A85A;
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --br-canvas: #F5F3EE;
+      --br-surface: #FFFFFF;
+      --br-surface-alt: #EAE7DF;
+      --br-border: #D6D1C7;
+      --br-border-strong: #77736B;
+      --br-primary: #A45236;
+      --br-text: #24231F;
+      --br-muted: #77736B;
+      --br-positive: #387550;
+      --br-negative: #B44444;
+      --br-soft-accent: #F4E7DF;
+      --br-positive-bg: #E8F0E8;
+      --br-negative-bg: #F8E8E5;
+      --br-focus-ring: 0 0 0 2px #FFFFFF, 0 0 0 4px #A45236;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--br-font-sans);
+      background: var(--br-canvas);
+      color: var(--br-text);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: var(--br-font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app-shell {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 20px clamp(16px, 2.2vw, 32px) 40px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px 20px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--br-border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--br-radius-md);
+      background: var(--br-soft-accent);
+      border: 1px solid var(--br-primary);
+      color: var(--br-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+    }
+
+    .brand-eyebrow {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--br-primary);
+      margin-bottom: 1px;
+    }
+
+    .brand-title {
+      font-size: 1.32rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      margin: 0;
+      line-height: 1.15;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      background: var(--br-surface);
+      border: 1px solid var(--br-border);
+      border-radius: var(--br-radius-sm);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--br-muted);
+    }
+
+    .status-chip.is-running {
+      border-color: var(--br-primary);
+      background: var(--br-soft-accent);
+      color: var(--br-primary);
+    }
+
+    .status-chip.is-ok {
+      border-color: var(--br-positive);
+      background: var(--br-positive-bg);
+      color: var(--br-positive);
+    }
+
+    .status-chip.is-error {
+      border-color: var(--br-negative);
+      background: var(--br-negative-bg);
+      color: var(--br-negative);
+    }
+
+    button {
+      font-family: var(--br-font-sans);
+      cursor: pointer;
+      border: 1px solid var(--br-border);
+      background: var(--br-surface-alt);
+      color: var(--br-text);
+      border-radius: var(--br-radius-md);
+      font-size: 0.82rem;
+      font-weight: 600;
+      min-height: 36px;
+      padding: 6px 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--br-primary);
+      background: var(--br-soft-accent);
+      color: var(--br-primary);
+    }
+
+    button.btn-primary {
+      background: var(--br-soft-accent);
+      border-color: var(--br-primary);
+      color: var(--br-primary);
+    }
+
+    button.btn-primary:hover:not(:disabled) {
+      background: var(--br-primary);
+      color: var(--br-canvas);
+    }
+
+    button.btn-ghost {
+      background: transparent;
+      border-color: var(--br-border);
+      color: var(--br-muted);
+    }
+
+    button.btn-ghost:hover:not(:disabled) {
+      color: var(--br-primary);
+      border-color: var(--br-primary);
+      background: transparent;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: none;
+      box-shadow: var(--br-focus-ring);
+    }
+
+    input, select {
+      font-family: var(--br-font-sans);
+      background: var(--br-surface-alt);
+      color: var(--br-text);
+      border: 1px solid var(--br-border);
+      border-radius: var(--br-radius-md);
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 0.84rem;
+      width: 100%;
+    }
+
+    label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--br-muted);
+      margin-bottom: 5px;
+    }
+
+    .section-divider {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0 10px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--br-border);
+    }
+
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--br-muted);
+    }
+
+    .section-label svg {
+      color: var(--br-primary);
+    }
+
+    .section-hint {
+      font-size: 0.75rem;
+      color: var(--br-muted);
+    }
+
+    .card {
+      background: var(--br-surface);
+      border: 1px solid var(--br-border);
+      border-radius: var(--br-radius-lg);
+      padding: 14px 16px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.94rem;
+      font-weight: 650;
+      margin: 0;
+    }
+
+    .card-title svg {
+      color: var(--br-primary);
+      flex: none;
+    }
+
+    .card-subtitle {
+      font-size: 0.76rem;
+      color: var(--br-muted);
+      margin-top: 2px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 12px;
+    }
+
+    .grid-log-dlq {
+      display: grid;
+      grid-template-columns: 1.85fr 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .event-select-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .stock-banner {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: var(--br-surface-alt);
+      border: 1px solid var(--br-border);
+      border-radius: var(--br-radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stock-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .stock-event-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stock-event-details {
+      font-size: 0.76rem;
+      color: var(--br-muted);
+    }
+
+    .stock-counter {
+      text-align: right;
+    }
+
+    .stock-counter-label {
+      font-size: 0.69rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--br-muted);
+    }
+
+    .stock-counter-value {
+      font-family: var(--br-font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1.05;
+      color: var(--br-primary);
+    }
+
+    .stock-counter-value.is-zero {
+      color: var(--br-negative);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 0.9fr 0.8fr;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .form-actions {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .inline-msg {
+      font-size: 0.76rem;
+      color: var(--br-muted);
+    }
+
+    .inline-msg.is-error {
+      color: var(--br-negative);
+    }
+
+    .inline-msg.is-ok {
+      color: var(--br-positive);
+    }
+
+    .dispatch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .dispatch-bar button {
+      min-height: 40px;
+      padding: 8px 14px;
+    }
+
+    .dispatch-metrics {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--br-border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 22px;
+      font-size: 0.78rem;
+      color: var(--br-muted);
+    }
+
+    .dispatch-metric strong {
+      color: var(--br-text);
+      font-family: var(--br-font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .idem-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--br-radius-md);
+      border: 1px solid var(--br-border);
+      background: var(--br-surface-alt);
+      font-size: 0.79rem;
+      display: none;
+    }
+
+    .idem-box.is-visible {
+      display: block;
+    }
+
+    .idem-box.is-ok {
+      border-color: var(--br-positive);
+      background: var(--br-positive-bg);
+    }
+
+    .idem-box.is-error {
+      border-color: var(--br-negative);
+      background: var(--br-negative-bg);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-card {
+      background: var(--br-surface);
+      border: 1px solid var(--br-border);
+      border-top: 2px solid var(--br-primary);
+      border-radius: var(--br-radius-lg);
+      padding: 12px 14px;
+      min-height: 104px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .kpi-card.is-positive {
+      border-top-color: var(--br-positive);
+    }
+
+    .kpi-card.is-negative {
+      border-top-color: var(--br-negative);
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kpi-title {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--br-muted);
+    }
+
+    .kpi-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: var(--br-radius-sm);
+      background: var(--br-surface-alt);
+      border: 1px solid var(--br-border);
+      color: var(--br-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .kpi-card.is-positive .kpi-icon {
+      color: var(--br-positive);
+    }
+
+    .kpi-card.is-negative .kpi-icon {
+      color: var(--br-negative);
+    }
+
+    .kpi-value {
+      font-family: var(--br-font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(1.5rem, 2vw, 1.85rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin: 6px 0 4px;
+    }
+
+    .kpi-foot {
+      font-size: 0.74rem;
+      color: var(--br-muted);
+    }
+
+    .notice-bar {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--br-radius-md);
+      border: 1px solid var(--br-border);
+      border-left: 3px solid var(--br-primary);
+      background: var(--br-soft-accent);
+      font-size: 0.81rem;
+      line-height: 1.4;
+    }
+
+    .notice-bar.is-ok {
+      border-color: var(--br-positive);
+      border-left-color: var(--br-positive);
+      background: var(--br-positive-bg);
+    }
+
+    .notice-bar.is-ok svg {
+      color: var(--br-positive);
+    }
+
+    .notice-bar.is-error {
+      border-color: var(--br-negative);
+      border-left-color: var(--br-negative);
+      background: var(--br-negative-bg);
+    }
+
+    .notice-bar.is-error svg {
+      color: var(--br-negative);
+    }
+
+    .notice-bar.is-hidden {
+      display: none;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.81rem;
+    }
+
+    th {
+      text-align: left;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--br-muted);
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--br-border);
+      background: var(--br-surface-alt);
+    }
+
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--br-border);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: var(--br-surface-alt);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.69rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: var(--br-radius-sm);
+      border: 1px solid var(--br-border);
+      background: var(--br-surface-alt);
+      color: var(--br-muted);
+      font-family: var(--br-font-mono);
+    }
+
+    .tag.is-confirmed {
+      background: var(--br-positive-bg);
+      border-color: var(--br-positive);
+      color: var(--br-positive);
+    }
+
+    .tag.is-soldout {
+      background: var(--br-negative-bg);
+      border-color: var(--br-negative);
+      color: var(--br-negative);
+    }
+
+    .tag.is-pending {
+      background: var(--br-soft-accent);
+      border-color: var(--br-primary);
+      color: var(--br-primary);
+    }
+
+    .dlq-stat-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: var(--br-surface-alt);
+      border: 1px solid var(--br-border);
+      border-radius: var(--br-radius-md);
+      margin-bottom: 10px;
+    }
+
+    .dlq-count {
+      font-family: var(--br-font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.75rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .dlq-count.has-jobs {
+      color: var(--br-negative);
+    }
+
+    .empty-row {
+      text-align: center;
+      color: var(--br-muted);
+      padding: 18px 10px;
+    }
+
+    /* Controles de quantidade dinâmica e progresso */
+    .custom-dispatch-row {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--br-border);
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .progress-wrap {
+      margin-top: 12px;
+      display: none;
+    }
+
+    .progress-wrap.is-visible {
+      display: block;
+    }
+
+    .progress-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.76rem;
+      color: var(--br-muted);
+      margin-bottom: 5px;
+      flex-wrap: wrap;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: var(--br-surface-alt);
+      border-radius: var(--br-radius-sm);
+      overflow: hidden;
+      border: 1px solid var(--br-border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--br-primary);
+      transition: width 0.15s ease;
+    }
+
+    .progress-fill.is-done {
+      background: var(--br-positive);
+    }
+
+    /* Painel de Log em Tempo Real (estética terminal) */
+    .terminal-card {
+      margin-top: 12px;
+    }
+
+    .terminal-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .checkbox-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: var(--br-muted);
+      text-transform: none;
+      letter-spacing: 0;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .checkbox-inline input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      min-height: auto;
+      margin: 0;
+      accent-color: var(--br-primary);
+    }
+
+    .terminal-box {
+      background: var(--br-canvas);
+      border: 1px solid var(--br-border);
+      border-radius: var(--br-radius-md);
+      padding: 10px 12px;
+      height: 240px;
+      overflow-y: auto;
+      font-family: var(--br-font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.76rem;
+      line-height: 1.5;
+    }
+
+    .term-line {
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+      padding: 1px 0;
+      word-break: break-word;
+    }
+
+    .term-ts {
+      color: var(--br-muted);
+      flex: none;
+    }
+
+    .term-lvl {
+      flex: none;
+      font-weight: 700;
+      min-width: 44px;
+    }
+
+    .term-lvl.is-info { color: var(--br-muted); }
+    .term-lvl.is-http { color: var(--br-primary); }
+    .term-lvl.is-poll { color: var(--br-primary); }
+    .term-lvl.is-ok { color: var(--br-positive); }
+    .term-lvl.is-err { color: var(--br-negative); }
+
+    .term-msg {
+      color: var(--br-text);
+    }
+
+    .term-msg.is-err { color: var(--br-negative); }
+    .term-msg.is-ok { color: var(--br-positive); }
+
+    /* Suíte de testes automatizados */
+    .btn-sm {
+      min-height: 30px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+    }
+
+    /* Ajuda contextual (Lucide circle-help + popover acessível) */
+    .help-btn {
+      width: 24px;
+      height: 24px;
+      min-height: 24px;
+      padding: 0;
+      border-radius: var(--br-radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--br-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+    }
+
+    .help-btn:hover:not(:disabled),
+    .help-btn[aria-expanded="true"] {
+      color: var(--br-primary);
+      background: var(--br-soft-accent);
+      border-color: var(--br-border);
+    }
+
+    .help-popover {
+      position: fixed;
+      z-index: 1000;
+      width: min(340px, calc(100vw - 24px));
+      background: var(--br-surface);
+      border: 1px solid var(--br-border-strong);
+      border-radius: var(--br-radius-lg);
+      padding: 12px 14px;
+      color: var(--br-text);
+      display: none;
+    }
+
+    .help-popover.is-open {
+      display: block;
+    }
+
+    .help-popover-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--br-border);
+    }
+
+    .help-popover-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--br-primary);
+      margin: 0;
+    }
+
+    .help-popover-body {
+      font-size: 0.79rem;
+      line-height: 1.5;
+      color: var(--br-text);
+      margin: 0;
+    }
+
+    .title-with-help {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 1080px) {
+      .grid-2,
+      .grid-log-dlq {
+        grid-template-columns: 1fr;
+      }
+
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 680px) {
+      .custom-dispatch-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .dispatch-bar button {
+        flex: 1 1 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>
+          </svg>
+        </span>
+        <div>
+          <div class="brand-eyebrow">Painel Técnico · Alta Concorrência &amp; Idempotência</div>
+          <h1 class="brand-title">Catraca</h1>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="global-status-chip" class="status-chip">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <span id="global-status-text">Pronto para disparo</span>
+        </span>
+        <button id="theme-toggle-btn" type="button" class="btn-ghost" aria-label="Alternar tema">
+          <span id="theme-toggle-icon" aria-hidden="true"></span>
+          <span id="theme-toggle-label">Usar tema claro</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- BLOCO 1 — EVENTO E ESTOQUE AO VIVO -->
+    <div class="section-divider">
+      <span class="section-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>
+          <path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>
+        </svg>
+        Bloco 1 · Evento e Estoque ao Vivo
+        <button type="button" class="help-btn" data-help-topic="event" aria-label="Ajuda sobre Evento e estoque" aria-expanded="false"></button>
+      </span>
+      <span class="section-hint">GET /events · GET /events/:id · POST /events</span>
+    </div>
+
+    <section class="grid-2" aria-label="Evento e estoque ao vivo">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 2v4"/><path d="M16 2v4"/>
+              </svg>
+              Cenário Selecionado
+            </h2>
+            <div class="card-subtitle">Eventos disponíveis com estoque e acompanhamento em tempo real</div>
+          </div>
+        </div>
+
+        <div class="event-select-row">
+          <div>
+            <label for="event-select">Evento ativo</label>
+            <select id="event-select"></select>
+          </div>
+          <button id="refresh-events-btn" type="button" title="Recarregar lista de eventos">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
+              <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+            </svg>
+            Atualizar
+          </button>
+        </div>
+
+        <div class="stock-banner">
+          <div class="stock-meta">
+            <div id="active-event-name" class="stock-event-name">Nenhum evento selecionado</div>
+            <div id="active-event-details" class="stock-event-details mono">Crie ou selecione um evento ao lado</div>
+          </div>
+          <div class="stock-counter">
+            <div class="stock-counter-label">Estoque disponível</div>
+            <div id="active-event-stock" class="stock-counter-value">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"/><path d="M12 5v14"/>
+              </svg>
+              Criar Novo Cenário de Teste
+            </h2>
+            <div class="card-subtitle">Cadastro rápido via POST /events para isolar cada bateria de carga</div>
+          </div>
+        </div>
+
+        <form id="create-event-form">
+          <div class="form-grid">
+            <div>
+              <label for="ev-name">Nome do evento</label>
+              <input id="ev-name" type="text" value="Show Catraca" minlength="3" maxlength="120" required />
+            </div>
+            <div>
+              <label for="ev-price">Preço (R$)</label>
+              <input id="ev-price" type="number" value="100" min="0" max="100000" step="0.01" required />
+            </div>
+            <div>
+              <label for="ev-qty">Ingressos</label>
+              <input id="ev-qty" type="number" value="20" min="1" max="10000" step="1" required />
+            </div>
+          </div>
+          <div class="form-actions">
+            <span id="create-event-msg" class="inline-msg">Padrão: Show Catraca · R$ 100,00 · 20 ingressos (máx. 10.000)</span>
+            <button id="create-event-btn" type="submit" class="btn-primary">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"/><path d="M12 5v14"/>
+              </svg>
+              Criar evento
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- BLOCO 2 — DISPARO DE PEDIDOS CONCORRENTES -->
+    <div class="section-divider">
+      <span class="section-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+        </svg>
+        Bloco 2 · Disparo de Pedidos Concorrentes
+        <button type="button" class="help-btn" data-help-topic="dispatch" aria-label="Ajuda sobre Disparo concorrente" aria-expanded="false"></button>
+      </span>
+      <span class="section-hint">Limites da demonstração: até 2.000 compradores/rodada · até 50 em paralelo</span>
+    </div>
+
+    <section class="card" aria-label="Disparo de pedidos concorrentes">
+      <div class="dispatch-bar">
+        <button type="button" class="btn-primary" data-dispatch-count="10" data-dispatch-mode="unique">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+          Disparar 10 pedidos
+        </button>
+        <button type="button" class="btn-primary" data-dispatch-count="50" data-dispatch-mode="unique">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+          Disparar 50 pedidos
+        </button>
+        <button type="button" class="btn-primary" data-dispatch-count="100" data-dispatch-mode="unique">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+          Disparar 100 pedidos
+        </button>
+        <button type="button" data-dispatch-count="5" data-dispatch-mode="idempotency">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>
+          </svg>
+          5x mesma Idempotency-Key
+        </button>
+        <button type="button" class="help-btn" data-help-topic="idempotency" aria-label="Ajuda sobre Idempotência" aria-expanded="false"></button>
+      </div>
+
+      <form id="custom-dispatch-form" class="custom-dispatch-row" novalidate>
+        <div>
+          <label for="custom-req-count">Quantidade personalizada de compradores (1 a 2.000)</label>
+          <input id="custom-req-count" type="number" value="250" min="1" max="2000" step="1" required />
+        </div>
+        <div>
+          <label for="custom-concurrency" class="title-with-help">
+            Concorrência paralela no navegador (1 a 50)
+            <button type="button" class="help-btn" data-help-topic="concurrency" aria-label="Ajuda sobre Concorrência paralela" aria-expanded="false"></button>
+          </label>
+          <input id="custom-concurrency" type="number" value="12" min="1" max="50" step="1" required />
+        </div>
+        <button id="custom-dispatch-btn" type="submit" class="btn-primary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+          Disparar requisições
+        </button>
+      </form>
+      <div id="custom-dispatch-msg" class="inline-msg" style="margin-top:6px;">
+        Controle de concorrência limita quantas requisições permanecem em voo simultaneamente sem travar o navegador.
+      </div>
+
+      <div id="dispatch-progress-wrap" class="progress-wrap">
+        <div class="progress-meta">
+          <span id="progress-label" class="mono">Progresso: 0/0</span>
+          <span id="progress-parallel" class="mono">Total: 0 · Paralelo: 0</span>
+        </div>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="dispatch-metrics">
+        <span class="dispatch-metric">Medição do navegador — Duração do disparo: <strong id="metric-duration">—</strong></span>
+        <span class="dispatch-metric">Processamento total: <strong id="metric-total-duration">—</strong></span>
+        <span class="dispatch-metric">Taxa observada pelo navegador: <strong id="metric-rps">—</strong></span>
+        <span class="dispatch-metric">202 Accepted: <strong id="metric-202">0</strong></span>
+        <span class="dispatch-metric">200 OK (Idempotência): <strong id="metric-200">0</strong></span>
+        <span class="dispatch-metric">Erros HTTP / Rede: <strong id="metric-err">0</strong></span>
+      </div>
+
+      <div id="idem-result-box" class="idem-box"></div>
+    </section>
+
+    <!-- BLOCO 3 — MONITORAMENTO EM TEMPO REAL -->
+    <div class="section-divider">
+      <span class="section-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>
+        </svg>
+        Bloco 3 · Monitoramento da Rodada em Tempo Real
+        <button type="button" class="help-btn" data-help-topic="monitoring" aria-label="Ajuda sobre Monitoramento" aria-expanded="false"></button>
+        <button type="button" class="help-btn" data-help-topic="overselling" aria-label="Ajuda sobre Overselling" aria-expanded="false"></button>
+      </span>
+      <span class="section-hint">Polling rotativo 400 ms (até 20 PENDING/ciclo) · Sem sobreposição</span>
+    </div>
+
+    <section aria-label="Monitoramento em tempo real">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-title">HTTP recebidos</span>
+            <span class="kpi-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+              </svg>
+            </span>
+          </div>
+          <div id="kpi-http" class="kpi-value">0</div>
+          <div class="kpi-foot">Respostas válidas na rodada atual</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-title">PENDING</span>
+            <span class="kpi-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </span>
+          </div>
+          <div id="kpi-pending" class="kpi-value">0</div>
+          <div class="kpi-foot">Aguardando processamento do Worker</div>
+        </div>
+
+        <div class="kpi-card is-positive">
+          <div class="kpi-top">
+            <span class="kpi-title">CONFIRMED</span>
+            <span class="kpi-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
+              </svg>
+            </span>
+          </div>
+          <div id="kpi-confirmed" class="kpi-value">0</div>
+          <div class="kpi-foot">Reservas efetivadas com sucesso</div>
+        </div>
+
+        <div class="kpi-card is-negative">
+          <div class="kpi-top">
+            <span class="kpi-title">SOLD_OUT</span>
+            <span class="kpi-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>
+              </svg>
+            </span>
+          </div>
+          <div id="kpi-soldout" class="kpi-value">0</div>
+          <div class="kpi-foot">Recusados por esgotamento de estoque</div>
+        </div>
+      </div>
+
+      <div id="overselling-banner" class="notice-bar is-hidden" role="status">
+        <span id="overselling-icon" aria-hidden="true"></span>
+        <div id="overselling-text"></div>
+      </div>
+    </section>
+
+    <!-- BLOCO 4 — LOG E DLQ -->
+    <div class="section-divider">
+      <span class="section-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/>
+          <path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>
+        </svg>
+        Bloco 4 · Log da Rodada e Dead Letter Queue
+      </span>
+      <span class="section-hint">Últimos pedidos disparados &amp; contagem segura de jobs em orders-dlq</span>
+    </div>
+
+    <section class="grid-log-dlq" aria-label="Log de pedidos e DLQ">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/>
+                <line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/>
+              </svg>
+              Últimos Pedidos da Rodada
+            </h2>
+            <div class="card-subtitle">Exibe até os 20 pedidos mais recentes da bateria atual</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Pedido</th>
+                <th>Código HTTP</th>
+                <th>Status Final</th>
+              </tr>
+            </thead>
+            <tbody id="orders-log-body">
+              <tr>
+                <td colspan="3" class="empty-row">Nenhum disparo executado nesta sessão.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/>
+                <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/>
+                <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>
+              </svg>
+              Dead Letter Queue (orders-dlq)
+              <button type="button" class="help-btn" data-help-topic="dlq" aria-label="Ajuda sobre DLQ" aria-expanded="false"></button>
+            </h2>
+            <div class="card-subtitle">Contagem via GET /dlq (conteúdo interno dos jobs oculto)</div>
+          </div>
+          <button id="refresh-dlq-btn" type="button" class="btn-ghost" title="Consultar DLQ">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
+              <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="dlq-stat-box">
+          <div>
+            <div class="stock-counter-label">Jobs na DLQ</div>
+            <div id="dlq-count" class="dlq-count">0</div>
+          </div>
+          <span id="dlq-badge" class="tag">SAUDÁVEL</span>
+        </div>
+        <div class="inline-msg">
+          Jobs que falham após 3 tentativas com backoff exponencial no Worker são encaminhados para a fila <span class="mono">orders-dlq</span>.
+        </div>
+      </div>
+    </section>
+
+    <!-- TERMINAL DE LOG EM TEMPO REAL -->
+    <section class="card terminal-card" aria-label="Log em tempo real">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/>
+            </svg>
+            Log em Tempo Real (Console da Sessão)
+            <button type="button" class="help-btn" data-help-topic="terminal" aria-label="Ajuda sobre Log de processamento" aria-expanded="false"></button>
+          </h2>
+          <div class="card-subtitle">Eventos reais de disparo HTTP, mudanças de status no polling, erros e validação de overselling</div>
+        </div>
+        <div class="terminal-actions">
+          <label class="checkbox-inline">
+            <input id="terminal-autoscroll" type="checkbox" checked />
+            Rolagem automática
+          </label>
+          <button id="clear-terminal-btn" type="button" class="btn-ghost btn-sm">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+            </svg>
+            Limpar log
+          </button>
+        </div>
+      </div>
+      <div id="terminal-log" class="terminal-box" role="log" aria-live="polite"></div>
+    </section>
+
+    <!-- BLOCO 5 — CENÁRIOS DE TESTE AUTOMATIZADOS -->
+    <div class="section-divider">
+      <span class="section-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        </svg>
+        Bloco 5 · Cenários de Teste Automatizados (Eventos Isolados)
+        <button type="button" class="help-btn" data-help-topic="tests" aria-label="Ajuda sobre Testes automatizados" aria-expanded="false"></button>
+      </span>
+      <span class="section-hint">Cada cenário cria um evento exclusivo via POST /events antes de executar</span>
+    </div>
+
+    <section class="card" aria-label="Cenários de teste automatizados">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="6 3 20 12 6 21 6 3"/>
+            </svg>
+            Suíte de Verificação End-to-End
+          </h2>
+          <div class="card-subtitle">Execução individual ou sequencial contra a API e Worker reais</div>
+        </div>
+        <button id="run-all-tests-btn" type="button" class="btn-primary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="6 3 20 12 6 21 6 3"/>
+          </svg>
+          Executar todos em sequência
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cenário</th>
+              <th>Resultado Esperado</th>
+              <th>Resultado Obtido</th>
+              <th>Tempo</th>
+              <th>Status</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody id="test-suite-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div id="help-popover" class="help-popover" role="dialog" aria-modal="false" aria-labelledby="help-popover-title">
+    <div class="help-popover-hdr">
+      <h3 id="help-popover-title" class="help-popover-title"></h3>
+      <button id="help-popover-close" type="button" class="help-btn" aria-label="Fechar ajuda">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+        </svg>
+      </button>
+    </div>
+    <p id="help-popover-body" class="help-popover-body"></p>
+  </div>
+
+  <script>
+    (() => {
+      const POLL_INTERVAL_MS = 400;
+      const REQUEST_TIMEOUT_MS = 4000;
+      const POLL_MAX_DURATION_MS = 35000;
+      const MAX_CONSECUTIVE_POLL_ERRORS = 5;
+      const VALID_ORDER_STATUSES = new Set(['PENDING', 'CONFIRMED', 'SOLD_OUT']);
+
+      const ICONS = {
+        sun: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
+        moon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+        shieldCheck: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>',
+        alertTriangle: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+        circleHelp: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>',
+      };
+
+      const HELP_TOPICS = {
+        event: {
+          title: 'Evento e estoque ao vivo',
+          body: 'Crie um evento com estoque inicial (até 10.000 ingressos) via POST /events ou selecione um evento existente. O contador mostra o saldo real no PostgreSQL; eventos esgotados continuam acessíveis por GET /events/:id.',
+        },
+        dispatch: {
+          title: 'Disparo concorrente de pedidos',
+          body: 'Simula múltiplos compradores clicando em "Comprar" ao mesmo tempo usando Promise.allSettled. Cada comprador recebe uma chave Idempotency-Key única e solicita 1 ingresso via POST /orders (resposta imediata 202 Accepted).',
+        },
+        concurrency: {
+          title: 'Concorrência paralela vs. total',
+          body: 'O total define quantos pedidos serão enviados na rodada (até 2.000). A concorrência paralela (1 a 50) limita quantas requisições ficam abertas ao mesmo tempo no navegador, evitando travamentos em grandes volumes.',
+        },
+        idempotency: {
+          title: 'Idempotência (Idempotency-Key)',
+          body: 'Dispara 5 requisições paralelas com a mesma chave Idempotency-Key. A API cria apenas 1 pedido (202 Accepted) e devolve o mesmo pedido nas repetições (200 OK), impedindo reservas duplicadas por cliques repetidos.',
+        },
+        monitoring: {
+          title: 'Monitoramento e estados do pedido',
+          body: 'PENDING: pedido enfileirado no Redis aguardando o Worker. CONFIRMED: estoque debitado com lock pessimista (FOR UPDATE). SOLD_OUT: recusado por falta de saldo. O polling consulta até 20 pendentes em rotação a cada 400 ms.',
+        },
+        overselling: {
+          title: 'Validação de Overselling',
+          body: 'Overselling ocorre quando um sistema vende mais ingressos do que o disponível. A validação só aprova quando não há erros, nenhum pedido fica pendente, o estoque final é >= 0 e CONFIRMED === estoque inicial − estoque final.',
+        },
+        dlq: {
+          title: 'Dead Letter Queue (orders-dlq)',
+          body: 'Se um job falhar por erro de infraestrutura, o BullMQ tenta 3 vezes com espera exponencial. Esgotadas as tentativas, o job vai para a orders-dlq. O painel exibe apenas a contagem segura de jobs via GET /dlq.',
+        },
+        terminal: {
+          title: 'Log em tempo real',
+          body: 'Registra no navegador, com precisão de milissegundos, cada resposta HTTP recebida, mudanças de status observadas pelo polling, erros de comunicação, duração do processamento e o veredito da checagem de estoque.',
+        },
+        tests: {
+          title: 'Cenários de teste automatizados',
+          body: 'Executa baterias isoladas (cada cenário cria seu próprio evento antes de rodar) para provar corrida por 1 ingresso, corrida 100x20, idempotência paralela e proteção contra pedido maior que o estoque.',
+        },
+      };
+
+      const state = {
+        selectedEventId: null,
+        selectedEvent: null,
+        isDispatching: false,
+        isMonitoring: false,
+        isRunningTests: false,
+        pollTimerId: null,
+        pollAbortController: null,
+        round: null,
+        activeHelpBtn: null,
+      };
+
+      const el = {
+        themeBtn: document.getElementById('theme-toggle-btn'),
+        themeIcon: document.getElementById('theme-toggle-icon'),
+        themeLabel: document.getElementById('theme-toggle-label'),
+        statusChip: document.getElementById('global-status-chip'),
+        statusText: document.getElementById('global-status-text'),
+        eventSelect: document.getElementById('event-select'),
+        refreshEventsBtn: document.getElementById('refresh-events-btn'),
+        activeEventName: document.getElementById('active-event-name'),
+        activeEventDetails: document.getElementById('active-event-details'),
+        activeEventStock: document.getElementById('active-event-stock'),
+        createEventForm: document.getElementById('create-event-form'),
+        evName: document.getElementById('ev-name'),
+        evPrice: document.getElementById('ev-price'),
+        evQty: document.getElementById('ev-qty'),
+        createEventBtn: document.getElementById('create-event-btn'),
+        createEventMsg: document.getElementById('create-event-msg'),
+        dispatchButtons: Array.from(document.querySelectorAll('[data-dispatch-count]')),
+        customDispatchForm: document.getElementById('custom-dispatch-form'),
+        customReqCount: document.getElementById('custom-req-count'),
+        customConcurrency: document.getElementById('custom-concurrency'),
+        customDispatchBtn: document.getElementById('custom-dispatch-btn'),
+        customDispatchMsg: document.getElementById('custom-dispatch-msg'),
+        progressWrap: document.getElementById('dispatch-progress-wrap'),
+        progressLabel: document.getElementById('progress-label'),
+        progressParallel: document.getElementById('progress-parallel'),
+        progressFill: document.getElementById('progress-fill'),
+        metricDuration: document.getElementById('metric-duration'),
+        metricTotalDuration: document.getElementById('metric-total-duration'),
+        metricRps: document.getElementById('metric-rps'),
+        metric202: document.getElementById('metric-202'),
+        metric200: document.getElementById('metric-200'),
+        metricErr: document.getElementById('metric-err'),
+        idemResultBox: document.getElementById('idem-result-box'),
+        kpiHttp: document.getElementById('kpi-http'),
+        kpiPending: document.getElementById('kpi-pending'),
+        kpiConfirmed: document.getElementById('kpi-confirmed'),
+        kpiSoldout: document.getElementById('kpi-soldout'),
+        oversellingBanner: document.getElementById('overselling-banner'),
+        oversellingIcon: document.getElementById('overselling-icon'),
+        oversellingText: document.getElementById('overselling-text'),
+        ordersLogBody: document.getElementById('orders-log-body'),
+        dlqCount: document.getElementById('dlq-count'),
+        dlqBadge: document.getElementById('dlq-badge'),
+        refreshDlqBtn: document.getElementById('refresh-dlq-btn'),
+        terminalLog: document.getElementById('terminal-log'),
+        terminalAutoscroll: document.getElementById('terminal-autoscroll'),
+        clearTerminalBtn: document.getElementById('clear-terminal-btn'),
+        runAllTestsBtn: document.getElementById('run-all-tests-btn'),
+        testSuiteBody: document.getElementById('test-suite-body'),
+        helpPopover: document.getElementById('help-popover'),
+        helpPopoverTitle: document.getElementById('help-popover-title'),
+        helpPopoverBody: document.getElementById('help-popover-body'),
+        helpPopoverClose: document.getElementById('help-popover-close'),
+        helpButtons: Array.from(document.querySelectorAll('[data-help-topic]')),
+      };
+
+      function formatBRL(value) {
+        const num = Number(value);
+        if (!Number.isFinite(num)) return 'R$ 0,00';
+        return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      }
+
+      function formatInt(value) {
+        return Number(value || 0).toLocaleString('pt-BR');
+      }
+
+      function safeUuid() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+          return window.crypto.randomUUID();
+        }
+        const bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+        return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+      }
+
+      function applyTheme(theme) {
+        const resolved = theme === 'light' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', resolved);
+        localStorage.setItem('catraca-theme', resolved);
+        if (resolved === 'dark') {
+          el.themeIcon.innerHTML = ICONS.sun;
+          el.themeLabel.textContent = 'Usar tema claro';
+        } else {
+          el.themeIcon.innerHTML = ICONS.moon;
+          el.themeLabel.textContent = 'Usar tema escuro';
+        }
+      }
+
+      function setGlobalStatus(mode, text) {
+        el.statusChip.className = 'status-chip' + (mode ? ` is-${mode}` : '');
+        el.statusText.textContent = text;
+      }
+
+      async function fetchWithTimeout(url, options = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        const externalSignal = options.signal;
+        if (externalSignal) {
+          if (externalSignal.aborted) controller.abort();
+          externalSignal.addEventListener('abort', () => controller.abort(), { once: true });
+        }
+        try {
+          return await fetch(url, { ...options, signal: controller.signal });
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      function isBusy() {
+        return state.isDispatching || state.isMonitoring || state.isRunningTests;
+      }
+
+      function syncControlsLock() {
+        const busy = isBusy();
+        const dispatchDisabled = busy || !state.selectedEventId;
+        for (const btn of el.dispatchButtons) {
+          btn.disabled = dispatchDisabled;
+        }
+        el.customDispatchBtn.disabled = dispatchDisabled;
+        el.eventSelect.disabled = busy;
+        el.refreshEventsBtn.disabled = busy;
+        el.createEventBtn.disabled = busy;
+        el.evName.disabled = busy;
+        el.evPrice.disabled = busy;
+        el.evQty.disabled = busy;
+        el.runAllTestsBtn.disabled = busy;
+        for (const btn of el.testSuiteBody.querySelectorAll('[data-run-scenario]')) {
+          btn.disabled = busy;
+        }
+      }
+
+      function updateDispatchButtonsState() {
+        syncControlsLock();
+      }
+
+      function nowTimestampMs() {
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        const ms = String(d.getMilliseconds()).padStart(3, '0');
+        return `${hh}:${mm}:${ss}.${ms}`;
+      }
+
+      function appendTerminalLog(level, message) {
+        const line = document.createElement('div');
+        line.className = 'term-line';
+
+        const ts = document.createElement('span');
+        ts.className = 'term-ts';
+        ts.textContent = `[${nowTimestampMs()}]`;
+
+        const lvl = document.createElement('span');
+        const lvlNorm = String(level || 'info').toLowerCase();
+        lvl.className = `term-lvl is-${lvlNorm}`;
+        lvl.textContent = lvlNorm.toUpperCase();
+
+        const msg = document.createElement('span');
+        msg.className = 'term-msg' + (lvlNorm === 'err' ? ' is-err' : lvlNorm === 'ok' ? ' is-ok' : '');
+        msg.textContent = message;
+
+        line.append(ts, lvl, msg);
+        el.terminalLog.appendChild(line);
+
+        while (el.terminalLog.childElementCount > 400) {
+          el.terminalLog.removeChild(el.terminalLog.firstElementChild);
+        }
+
+        if (el.terminalAutoscroll.checked) {
+          el.terminalLog.scrollTop = el.terminalLog.scrollHeight;
+        }
+      }
+
+      function updateProgress(label, done, total, parallelLabel, isDone = false) {
+        el.progressWrap.classList.add('is-visible');
+        const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+        el.progressLabel.textContent = `${label}: ${formatInt(done)}/${formatInt(total)} (${pct}%)`;
+        el.progressParallel.textContent = parallelLabel;
+        el.progressFill.style.width = `${pct}%`;
+        el.progressFill.classList.toggle('is-done', isDone);
+      }
+
+      function renderActiveEvent(ev) {
+        state.selectedEvent = ev;
+        if (!ev) {
+          el.activeEventName.textContent = 'Nenhum evento selecionado';
+          el.activeEventDetails.textContent = 'Crie ou selecione um evento ao lado';
+          el.activeEventStock.textContent = '—';
+          el.activeEventStock.classList.remove('is-zero');
+          updateDispatchButtonsState();
+          return;
+        }
+
+        const name = ev.eventname ?? ev.eventName ?? `Evento #${ev.id}`;
+        const qty = Number(ev.quantity ?? 0);
+        el.activeEventName.textContent = name;
+        el.activeEventDetails.textContent = `ID #${ev.id} · ${formatBRL(ev.price)}`;
+        el.activeEventStock.textContent = formatInt(qty);
+        el.activeEventStock.classList.toggle('is-zero', qty === 0);
+        updateDispatchButtonsState();
+      }
+
+      async function loadEventDetails(eventId) {
+        const res = await fetchWithTimeout(`/events/${eventId}`);
+        if (!res.ok) throw new Error(`Falha ao consultar evento #${eventId} (HTTP ${res.status})`);
+        const ev = await res.json();
+        renderActiveEvent(ev);
+        return ev;
+      }
+
+      async function loadEvents(preferredId = null) {
+        try {
+          const res = await fetchWithTimeout('/events');
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const events = await res.json();
+
+          const targetId = preferredId ?? state.selectedEventId;
+          el.eventSelect.innerHTML = '';
+
+          if (!Array.isArray(events) || events.length === 0) {
+            if (targetId) {
+              const opt = document.createElement('option');
+              opt.value = String(targetId);
+              opt.textContent = `Evento #${targetId} (esgotado / fora da lista ativa)`;
+              el.eventSelect.appendChild(opt);
+              el.eventSelect.value = String(targetId);
+              await loadEventDetails(targetId);
+              return;
+            }
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = 'Nenhum evento com estoque disponível';
+            el.eventSelect.appendChild(opt);
+            state.selectedEventId = null;
+            renderActiveEvent(null);
+            return;
+          }
+
+          let foundTarget = false;
+          for (const ev of events) {
+            const opt = document.createElement('option');
+            opt.value = String(ev.id);
+            const name = ev.eventname ?? ev.eventName ?? `Evento #${ev.id}`;
+            opt.textContent = `#${ev.id} · ${name} (${ev.quantity} disp.)`;
+            el.eventSelect.appendChild(opt);
+            if (String(ev.id) === String(targetId)) {
+              foundTarget = true;
+            }
+          }
+
+          if (targetId && !foundTarget) {
+            const opt = document.createElement('option');
+            opt.value = String(targetId);
+            opt.textContent = `#${targetId} · Evento selecionado (esgotado)`;
+            el.eventSelect.prepend(opt);
+          }
+
+          const finalId = targetId ? Number(targetId) : Number(events[0].id);
+          state.selectedEventId = finalId;
+          el.eventSelect.value = String(finalId);
+          await loadEventDetails(finalId);
+        } catch (err) {
+          setGlobalStatus('error', `Erro ao carregar eventos: ${err.message}`);
+        }
+      }
+
+      async function loadDlqCount() {
+        try {
+          const res = await fetchWithTimeout('/dlq');
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const jobs = await res.json();
+          const count = Array.isArray(jobs) ? jobs.length : 0;
+          el.dlqCount.textContent = formatInt(count);
+          el.dlqCount.classList.toggle('has-jobs', count > 0);
+          el.dlqBadge.textContent = count > 0 ? 'ATENÇÃO' : 'SAUDÁVEL';
+          el.dlqBadge.className = 'tag ' + (count > 0 ? 'is-soldout' : 'is-confirmed');
+        } catch {
+          el.dlqBadge.textContent = 'INDISPONÍVEL';
+          el.dlqBadge.className = 'tag';
+        }
+      }
+
+      function stopPolling() {
+        if (state.pollTimerId !== null) {
+          clearTimeout(state.pollTimerId);
+          state.pollTimerId = null;
+        }
+        if (state.pollAbortController) {
+          state.pollAbortController.abort();
+          state.pollAbortController = null;
+        }
+        state.isMonitoring = false;
+        syncControlsLock();
+      }
+
+      function renderOrdersLog(round) {
+        if (!round || round.entries.length === 0) {
+          el.ordersLogBody.innerHTML = '<tr><td colspan="3" class="empty-row">Nenhum disparo executado nesta sessão.</td></tr>';
+          return;
+        }
+
+        const slice = round.entries.slice(-20).reverse();
+        const rowsHtml = slice.map((entry) => {
+          const orderLabel = entry.orderId ? `#${entry.orderId}` : '—';
+          const httpLabel = entry.httpStatus ? `HTTP ${entry.httpStatus}` : 'Erro de rede';
+          const status = entry.finalStatus || 'PENDING';
+          let tagClass = 'tag';
+          if (status === 'CONFIRMED') tagClass = 'tag is-confirmed';
+          else if (status === 'SOLD_OUT') tagClass = 'tag is-soldout';
+          else if (status === 'PENDING') tagClass = 'tag is-pending';
+
+          return `
+            <tr>
+              <td class="mono">${orderLabel}</td>
+              <td class="mono">${httpLabel}</td>
+              <td><span class="${tagClass}">${status}</span></td>
+            </tr>
+          `;
+        }).join('');
+
+        el.ordersLogBody.innerHTML = rowsHtml;
+      }
+
+      function hideOversellingBanner() {
+        el.oversellingBanner.className = 'notice-bar is-hidden';
+        el.oversellingIcon.innerHTML = '';
+        el.oversellingText.textContent = '';
+      }
+
+      function isValidOrderPayload(body) {
+        return Boolean(
+          body &&
+          Number.isInteger(body.id) &&
+          body.id > 0 &&
+          typeof body.status === 'string' &&
+          VALID_ORDER_STATUSES.has(body.status)
+        );
+      }
+
+      function evaluateOverselling(round, finalStock, eventMatches) {
+        if (!round || round.settled === false) return;
+
+        if (!eventMatches || !Number.isInteger(finalStock) || finalStock < 0) {
+          const reason = 'Falha no monitoramento: estoque final inválido ou divergente do evento da rodada.';
+          if (round.mode === 'idempotency') {
+            el.idemResultBox.className = 'idem-box is-visible is-error';
+            el.idemResultBox.textContent = reason;
+          } else {
+            el.oversellingBanner.className = 'notice-bar is-error';
+            el.oversellingIcon.innerHTML = ICONS.alertTriangle;
+            el.oversellingText.textContent = reason;
+          }
+          appendTerminalLog('err', reason);
+          return;
+        }
+
+        if (round.mode === 'idempotency') {
+          const validIds = Array.from(round.uniqueOrderIds);
+          const reserved = round.counts.CONFIRMED;
+          const commFailed = round.httpErrors > 0 || round.invalidResponses > 0 || round.counts.PENDING > 0;
+          const sameOrder = validIds.length === 1;
+          const singleReserve = reserved <= 1 && reserved === (round.initialStock - finalStock);
+          const ok = !commFailed && round.http202 === 1 && round.http200 === 4 && sameOrder && singleReserve;
+
+          el.idemResultBox.className = `idem-box is-visible ${ok ? 'is-ok' : 'is-error'}`;
+          if (commFailed) {
+            el.idemResultBox.innerHTML = `<strong>Falha de comunicação / dados insuficientes:</strong> erros HTTP/rede (<span class="mono">${round.httpErrors}</span>), respostas incompletas (<span class="mono">${round.invalidResponses}</span>), pendentes (<span class="mono">${round.counts.PENDING}</span>). Não é possível aprovar o teste.`;
+            appendTerminalLog('err', `Idempotência NÃO validada por falha de comunicação/dados insuficientes (erros=${round.httpErrors}, inválidas=${round.invalidResponses}).`);
+          } else {
+            el.idemResultBox.innerHTML = ok
+              ? `<strong>Idempotência comprovada:</strong> ${round.http202}x HTTP 202 + ${round.http200}x HTTP 200 retornaram o mesmo pedido <span class="mono">#${validIds[0]}</span>. Reserva realizada: <span class="mono">${reserved}</span> (estoque: <span class="mono">${round.initialStock} → ${finalStock}</span>).`
+              : `<strong>Falha na regra de idempotência:</strong> IDs distintos: <span class="mono">${validIds.length}</span> · 202=<span class="mono">${round.http202}</span> · 200=<span class="mono">${round.http200}</span> · Estoque: <span class="mono">${round.initialStock} → ${finalStock}</span>.`;
+
+            appendTerminalLog(
+              ok ? 'ok' : 'err',
+              ok
+                ? `Idempotência validada: 5 requisições -> Pedido #${validIds[0]} (1x 202, 4x 200), estoque ${round.initialStock} -> ${finalStock}`
+                : `Falha na regra de idempotência: ${validIds.length} IDs distintos, 202=${round.http202}, 200=${round.http200}`
+            );
+          }
+          return;
+        }
+
+        const commOrDataError =
+          round.httpErrors > 0 ||
+          round.invalidResponses > 0 ||
+          round.counts.PENDING > 0 ||
+          round.uniqueOrderIds.size !== round.totalRequests;
+
+        const expectedDelta = round.initialStock - finalStock;
+        const allAccounted = (round.counts.CONFIRMED + round.counts.SOLD_OUT) === round.uniqueOrderIds.size;
+        const businessValid = allAccounted && finalStock >= 0 && round.counts.CONFIRMED === expectedDelta;
+        const isValid = !commOrDataError && businessValid;
+
+        el.oversellingBanner.className = `notice-bar ${isValid ? 'is-ok' : 'is-error'}`;
+        el.oversellingIcon.innerHTML = isValid ? ICONS.shieldCheck : ICONS.alertTriangle;
+
+        if (commOrDataError) {
+          el.oversellingText.innerHTML = `<strong>Dados insuficientes / falha de comunicação:</strong> enviados <span class="mono">${round.totalRequests}</span>, IDs válidos <span class="mono">${round.uniqueOrderIds.size}</span>, erros HTTP/rede <span class="mono">${round.httpErrors}</span>, respostas inválidas <span class="mono">${round.invalidResponses}</span>. Validação de overselling não concluída.`;
+          appendTerminalLog(
+            'err',
+            `Validação interrompida por falha de comunicação/dados (esperado=${round.totalRequests}, válidos=${round.uniqueOrderIds.size}, erros=${round.httpErrors}, inválidos=${round.invalidResponses}).`
+          );
+        } else if (businessValid) {
+          el.oversellingText.innerHTML = `<strong>Consistência validada (Zero Overselling):</strong> <span class="mono">CONFIRMED (${round.counts.CONFIRMED}) === Estoque inicial (${round.initialStock}) − Estoque final (${finalStock})</span> e <span class="mono">Estoque final (${finalStock}) >= 0</span>.`;
+          appendTerminalLog(
+            'ok',
+            `Overselling check APROVADO: CONFIRMED (${round.counts.CONFIRMED}) === ${round.initialStock} - ${finalStock}, estoque final ${finalStock} >= 0`
+          );
+        } else {
+          el.oversellingText.innerHTML = `<strong>Divergência na regra de negócio (ou interferência externa):</strong> <span class="mono">CONFIRMED (${round.counts.CONFIRMED}) !== Inicial (${round.initialStock}) − Final (${finalStock})</span>.`;
+          appendTerminalLog(
+            'err',
+            `Overselling check FALHOU (regra de negócio/interferência): CONFIRMED=${round.counts.CONFIRMED}, Inicial=${round.initialStock}, Final=${finalStock}`
+          );
+        }
+      }
+
+      function recomputeRoundCounts(round) {
+        const counts = { PENDING: 0, CONFIRMED: 0, SOLD_OUT: 0 };
+        for (const status of round.statusByOrderId.values()) {
+          if (status in counts) {
+            counts[status] += 1;
+          }
+        }
+        round.counts = counts;
+        el.kpiPending.textContent = formatInt(counts.PENDING);
+        el.kpiConfirmed.textContent = formatInt(counts.CONFIRMED);
+        el.kpiSoldout.textContent = formatInt(counts.SOLD_OUT);
+        return counts;
+      }
+
+      function pickRotatingPendingBatch(pendingIds, cursor, limit = 20) {
+        if (pendingIds.length === 0) return { batch: [], nextCursor: 0 };
+        const start = cursor % pendingIds.length;
+        const count = Math.min(limit, pendingIds.length);
+        const batch = [];
+        for (let i = 0; i < count; i++) {
+          batch.push(pendingIds[(start + i) % pendingIds.length]);
+        }
+        return {
+          batch,
+          nextCursor: (start + count) % pendingIds.length,
+        };
+      }
+
+      function scheduleNextPoll(round) {
+        if (!state.round || state.round.id !== round.id) return;
+
+        state.pollTimerId = setTimeout(async () => {
+          if (!state.round || state.round.id !== round.id) return;
+
+          const maxPollMs = Math.max(POLL_MAX_DURATION_MS, round.uniqueOrderIds.size * 400);
+          if (Date.now() - round.startedAt > maxPollMs) {
+            stopPolling();
+            setGlobalStatus('error', 'Rodada não concluída: timeout aguardando Worker');
+            appendTerminalLog('err', `Rodada não concluída: timeout após ${(maxPollMs / 1000).toFixed(0)}s aguardando liquidação dos pedidos.`);
+            return;
+          }
+
+          state.pollAbortController = new AbortController();
+          const signal = state.pollAbortController.signal;
+
+          try {
+            const pendingIds = [];
+            for (const [orderId, status] of round.statusByOrderId.entries()) {
+              if (status === 'PENDING') pendingIds.push(orderId);
+            }
+
+            const { batch: batchIds, nextCursor } = pickRotatingPendingBatch(pendingIds, round.pollCursor, 20);
+            round.pollCursor = nextCursor;
+
+            let eventRes;
+            try {
+              eventRes = await fetchWithTimeout(`/events/${round.eventId}`, { signal }, REQUEST_TIMEOUT_MS);
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+              eventRes = null;
+            }
+
+            let individualFailures = 0;
+            const orderResults = await Promise.all(
+              batchIds.map((orderId) =>
+                fetchWithTimeout(`/orders/${orderId}`, { signal }, REQUEST_TIMEOUT_MS)
+                  .then(async (r) => {
+                    if (!r.ok) {
+                      individualFailures += 1;
+                      return null;
+                    }
+                    return await r.json();
+                  })
+                  .catch((err) => {
+                    if (err && err.name === 'AbortError') throw err;
+                    individualFailures += 1;
+                    return null;
+                  })
+              )
+            );
+
+            if (!eventRes || !eventRes.ok) {
+              round.consecutivePollErrors += 1;
+              appendTerminalLog(
+                'err',
+                `Falha ao consultar GET /events/${round.eventId} no polling (tentativa ${round.consecutivePollErrors}/${MAX_CONSECUTIVE_POLL_ERRORS}).`
+              );
+              if (round.consecutivePollErrors >= MAX_CONSECUTIVE_POLL_ERRORS) {
+                stopPolling();
+                setGlobalStatus('error', 'Monitoramento interrompido por falha de comunicação');
+                appendTerminalLog('err', 'Rodada não concluída: monitoramento encerrado após falhas consecutivas de rede.');
+                return;
+              }
+              scheduleNextPoll(round);
+              return;
+            }
+
+            round.consecutivePollErrors = 0;
+            const freshEvent = await eventRes.json();
+            if (Number(freshEvent.id) !== round.eventId) {
+              throw new Error(`Evento divergente retornado pela API (#${freshEvent.id} != #${round.eventId})`);
+            }
+
+            if (individualFailures > 0) {
+              appendTerminalLog('info', `${individualFailures} consulta(s) individual(is) de pedido falharam neste ciclo; serão reconsultadas na próxima rotação.`);
+            }
+
+            let transitionedNow = 0;
+            for (const order of orderResults) {
+              if (isValidOrderPayload(order)) {
+                const prevStatus = round.statusByOrderId.get(order.id);
+                const nextStatus = String(order.status);
+                if (prevStatus !== nextStatus) {
+                  round.statusByOrderId.set(order.id, nextStatus);
+                  transitionedNow += 1;
+                  if (round.uniqueOrderIds.size <= 50 || transitionedNow <= 4) {
+                    appendTerminalLog('poll', `Pedido #${order.id}: ${prevStatus} → ${nextStatus}`);
+                  }
+                }
+              }
+            }
+            if (round.uniqueOrderIds.size > 50 && transitionedNow > 4) {
+              appendTerminalLog('poll', `+${transitionedNow - 4} pedidos transicionaram de status neste ciclo de polling.`);
+            }
+
+            for (const entry of round.entries) {
+              if (entry.orderId && round.statusByOrderId.has(entry.orderId)) {
+                entry.finalStatus = round.statusByOrderId.get(entry.orderId);
+              }
+            }
+
+            const counts = recomputeRoundCounts(round);
+            renderOrdersLog(round);
+            if (state.selectedEventId === round.eventId) {
+              renderActiveEvent(freshEvent);
+            }
+
+            const processedCount = counts.CONFIRMED + counts.SOLD_OUT;
+            const targetCount = round.uniqueOrderIds.size;
+            const totalDurationMs = performance.now() - round.startedPerf;
+            el.metricTotalDuration.textContent = `${totalDurationMs.toFixed(0)} ms`;
+            updateProgress(
+              'Processamento Worker',
+              processedCount,
+              targetCount,
+              `Total: ${formatInt(round.totalRequests)} · Paralelo: ${formatInt(round.concurrency)}`,
+              counts.PENDING === 0 && processedCount >= targetCount
+            );
+
+            if (targetCount === 0 || (counts.PENDING === 0 && processedCount >= targetCount)) {
+              round.settled = true;
+              stopPolling();
+              setGlobalStatus('ok', 'Rodada concluída');
+              appendTerminalLog(
+                'ok',
+                `Processamento concluído em ${totalDurationMs.toFixed(0)} ms — CONFIRMED: ${counts.CONFIRMED}, SOLD_OUT: ${counts.SOLD_OUT}`
+              );
+              await Promise.allSettled([
+                loadEvents(round.eventId),
+                loadDlqCount(),
+              ]);
+              const finalStock = Number(freshEvent.quantity);
+              const eventMatches = Number(freshEvent.id) === round.eventId;
+              evaluateOverselling(round, finalStock, eventMatches);
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            round.consecutivePollErrors += 1;
+            appendTerminalLog('err', `Erro no ciclo de polling: ${err.message}`);
+            if (round.consecutivePollErrors >= MAX_CONSECUTIVE_POLL_ERRORS) {
+              setGlobalStatus('error', `Rodada interrompida: ${err.message}`);
+              stopPolling();
+              return;
+            }
+          }
+
+          scheduleNextPoll(round);
+        }, POLL_INTERVAL_MS);
+      }
+
+      async function executeDispatchBatch({ eventId, count, concurrency, mode, orderQuantity = 1, onHttpResult = null }) {
+        const sharedIdemKey = mode === 'idempotency' ? `idem-${safeUuid()}` : null;
+        const effectiveConcurrency = Math.max(1, Math.min(concurrency, count));
+        const results = new Array(count);
+        let nextIndex = 0;
+        let completed = 0;
+
+        async function workerTask() {
+          while (true) {
+            const idx = nextIndex++;
+            if (idx >= count) return;
+
+            const idemKey = sharedIdemKey ?? `req-${safeUuid()}`;
+            const email = mode === 'idempotency'
+              ? 'idempotencia@catraca.local'
+              : `comprador-${idx + 1}-${safeUuid().slice(0, 6)}@catraca.local`;
+
+            let itemResult;
+            try {
+              const res = await fetchWithTimeout(
+                '/orders',
+                {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'Idempotency-Key': idemKey,
+                  },
+                  body: JSON.stringify({ eventId, email, quantity: orderQuantity }),
+                },
+                12000
+              );
+              let body = null;
+              try {
+                body = await res.json();
+              } catch {
+                body = null;
+              }
+              itemResult = { status: res.status, ok: res.ok, body };
+            } catch (err) {
+              itemResult = { status: null, ok: false, error: err?.message || 'NETWORK_ERROR', body: null };
+            }
+
+            results[idx] = itemResult;
+            completed += 1;
+
+            if (typeof onHttpResult === 'function') {
+              onHttpResult(itemResult, completed, count);
+            }
+
+            if (count <= 50 || completed % 10 === 0 || completed === count) {
+              updateProgress(
+                'Disparo HTTP',
+                completed,
+                count,
+                `Total: ${formatInt(count)} · Paralelo: ${formatInt(effectiveConcurrency)}`
+              );
+            }
+          }
+        }
+
+        const t0 = performance.now();
+        await Promise.allSettled(Array.from({ length: effectiveConcurrency }, () => workerTask()));
+        const elapsedMs = performance.now() - t0;
+        return { results, elapsedMs, effectiveConcurrency };
+      }
+
+      async function runConcurrentDispatch(count, mode, requestedConcurrency = null) {
+        if (isBusy() || !state.selectedEventId) return;
+
+        stopPolling();
+        hideOversellingBanner();
+        el.idemResultBox.className = 'idem-box';
+        el.idemResultBox.textContent = '';
+
+        state.isDispatching = true;
+        syncControlsLock();
+
+        const concurrency = requestedConcurrency ?? Math.min(count, Number(el.customConcurrency.value) || 12);
+        setGlobalStatus('running', `Disparando ${count} requisições (paralelo: ${Math.min(count, concurrency)})...`);
+
+        const eventId = state.selectedEventId;
+        let initialStock = 0;
+        try {
+          const freshEvent = await loadEventDetails(eventId);
+          initialStock = Number(freshEvent.quantity);
+        } catch (err) {
+          setGlobalStatus('error', err.message);
+          appendTerminalLog('err', `Falha ao consultar evento #${eventId}: ${err.message}`);
+          state.isDispatching = false;
+          syncControlsLock();
+          return;
+        }
+
+        appendTerminalLog(
+          'info',
+          `Iniciando disparo (${mode}) no Evento #${eventId}: total=${count}, paralelo=${Math.min(count, concurrency)}, estoque inicial=${initialStock}`
+        );
+
+        const round = {
+          id: safeUuid(),
+          eventId,
+          mode,
+          totalRequests: count,
+          concurrency: Math.min(count, concurrency),
+          initialStock,
+          startedAt: Date.now(),
+          startedPerf: performance.now(),
+          pollCursor: 0,
+          consecutivePollErrors: 0,
+          uniqueOrderIds: new Set(),
+          statusByOrderId: new Map(),
+          http202: 0,
+          http200: 0,
+          httpErrors: 0,
+          invalidResponses: 0,
+          counts: { PENDING: 0, CONFIRMED: 0, SOLD_OUT: 0 },
+          entries: [],
+          settled: false,
+        };
+        state.round = round;
+
+        el.kpiHttp.textContent = '0';
+        el.kpiPending.textContent = '0';
+        el.kpiConfirmed.textContent = '0';
+        el.kpiSoldout.textContent = '0';
+        el.metric202.textContent = '0';
+        el.metric200.textContent = '0';
+        el.metricErr.textContent = '0';
+        el.metricDuration.textContent = '—';
+        el.metricTotalDuration.textContent = '—';
+        el.metricRps.textContent = '—';
+        renderOrdersLog(round);
+        updateProgress('Disparo HTTP', 0, count, `Total: ${formatInt(count)} · Paralelo: ${formatInt(round.concurrency)}`);
+
+        let groupedValidCount = 0;
+
+        const { elapsedMs } = await executeDispatchBatch({
+          eventId,
+          count,
+          concurrency: round.concurrency,
+          mode,
+          onHttpResult: (item, completed) => {
+            if (item && item.status !== null) {
+              const { status, body } = item;
+              if (status === 202 || status === 200) {
+                if (status === 202) round.http202 += 1;
+                else round.http200 += 1;
+
+                if (isValidOrderPayload(body)) {
+                  const orderId = body.id;
+                  const orderStatus = body.status;
+                  round.uniqueOrderIds.add(orderId);
+                  if (!round.statusByOrderId.has(orderId) || orderStatus !== 'PENDING') {
+                    round.statusByOrderId.set(orderId, orderStatus);
+                  }
+                  round.entries.push({ orderId, httpStatus: status, finalStatus: orderStatus });
+
+                  if (count <= 30) {
+                    appendTerminalLog('http', `POST /orders -> HTTP ${status} (Pedido #${orderId} · ${orderStatus})`);
+                  } else {
+                    groupedValidCount += 1;
+                    if (groupedValidCount % 25 === 0 || completed === count) {
+                      appendTerminalLog('http', `Recebidas ${round.http202}x HTTP 202 / ${round.http200}x HTTP 200 (${completed}/${count})`);
+                    }
+                  }
+                } else {
+                  round.invalidResponses += 1;
+                  round.entries.push({ orderId: null, httpStatus: status, finalStatus: 'INVALID_PAYLOAD' });
+                  appendTerminalLog('err', `HTTP ${status} retornou payload incompleto/inválido.`);
+                }
+              } else {
+                round.httpErrors += 1;
+                round.entries.push({ orderId: null, httpStatus: status, finalStatus: `HTTP_${status}` });
+                appendTerminalLog('err', `POST /orders -> Erro HTTP ${status}`);
+              }
+            } else {
+              round.httpErrors += 1;
+              round.entries.push({ orderId: null, httpStatus: null, finalStatus: 'NETWORK_ERROR' });
+              appendTerminalLog('err', `Falha de rede no disparo: ${item?.error || 'NETWORK_ERROR'}`);
+            }
+
+            el.metric202.textContent = formatInt(round.http202);
+            el.metric200.textContent = formatInt(round.http200);
+            el.metricErr.textContent = formatInt(round.httpErrors + round.invalidResponses);
+            el.kpiHttp.textContent = formatInt(round.http202 + round.http200);
+            recomputeRoundCounts(round);
+            renderOrdersLog(round);
+          },
+        });
+
+        const rps = elapsedMs > 0 ? (count / elapsedMs) * 1000 : 0;
+        el.metricDuration.textContent = `${elapsedMs.toFixed(1)} ms`;
+        el.metricRps.textContent = `${rps.toFixed(1)} req/s`;
+
+        state.isDispatching = false;
+
+        if (round.uniqueOrderIds.size === 0) {
+          syncControlsLock();
+          setGlobalStatus('error', 'Rodada não concluída: nenhum pedido válido aceito');
+          appendTerminalLog('err', 'Nenhum pedido válido foi aceito pela API.');
+          return;
+        }
+
+        state.isMonitoring = true;
+        syncControlsLock();
+        setGlobalStatus('running', 'Aguardando Worker processar fila...');
+        scheduleNextPoll(round);
+      }
+
+      // --- Suíte de Cenários de Teste Automatizados (Eventos Isolados) ---
+      const TEST_SCENARIOS = [
+        {
+          id: 'race-50-1',
+          name: '50 compradores disputando 1 ingresso',
+          expected: '1 CONFIRMED · 49 SOLD_OUT · estoque final 0',
+          stock: 1,
+          count: 50,
+          concurrency: 25,
+          mode: 'unique',
+          orderQuantity: 1,
+          validate: ({ counts, http202, httpErrors, finalStock }) => {
+            const ok = httpErrors === 0 && http202 === 50 && counts.PENDING === 0 && counts.CONFIRMED === 1 && counts.SOLD_OUT === 49 && finalStock === 0;
+            return {
+              ok,
+              obtained: `${counts.CONFIRMED} CONFIRMED · ${counts.SOLD_OUT} SOLD_OUT · estoque ${finalStock} (HTTP err: ${httpErrors})`,
+            };
+          },
+        },
+        {
+          id: 'race-100-20',
+          name: '100 compradores disputando 20 ingressos',
+          expected: '20 CONFIRMED · 80 SOLD_OUT · estoque final 0',
+          stock: 20,
+          count: 100,
+          concurrency: 25,
+          mode: 'unique',
+          orderQuantity: 1,
+          validate: ({ counts, http202, httpErrors, finalStock }) => {
+            const ok = httpErrors === 0 && http202 === 100 && counts.PENDING === 0 && counts.CONFIRMED === 20 && counts.SOLD_OUT === 80 && finalStock === 0;
+            return {
+              ok,
+              obtained: `${counts.CONFIRMED} CONFIRMED · ${counts.SOLD_OUT} SOLD_OUT · estoque ${finalStock} (HTTP err: ${httpErrors})`,
+            };
+          },
+        },
+        {
+          id: 'idem-5',
+          name: '5 requisições paralelas com mesma Idempotency-Key',
+          expected: '1x 202 · 4x 200 · mesmo ID · 1 reserva (estoque 4)',
+          stock: 5,
+          count: 5,
+          concurrency: 5,
+          mode: 'idempotency',
+          orderQuantity: 1,
+          validate: ({ counts, http202, http200, uniqueIdsCount, httpErrors, finalStock }) => {
+            const ok = httpErrors === 0 && http202 === 1 && http200 === 4 && uniqueIdsCount === 1 && counts.CONFIRMED === 1 && finalStock === 4;
+            return {
+              ok,
+              obtained: `${http202}x 202 · ${http200}x 200 · ${uniqueIdsCount} ID · ${counts.CONFIRMED} CONFIRMED · estoque ${finalStock}`,
+            };
+          },
+        },
+        {
+          id: 'over-qty',
+          name: 'Pedido acima do estoque disponível (5 em evento de 2)',
+          expected: '0 CONFIRMED · 1 SOLD_OUT · estoque preservado em 2',
+          stock: 2,
+          count: 1,
+          concurrency: 1,
+          mode: 'unique',
+          orderQuantity: 5,
+          validate: ({ counts, http202, httpErrors, finalStock }) => {
+            const ok = httpErrors === 0 && http202 === 1 && counts.PENDING === 0 && counts.CONFIRMED === 0 && counts.SOLD_OUT === 1 && finalStock === 2;
+            return {
+              ok,
+              obtained: `${counts.CONFIRMED} CONFIRMED · ${counts.SOLD_OUT} SOLD_OUT · estoque ${finalStock}`,
+            };
+          },
+        },
+      ];
+
+      const testResults = new Map(
+        TEST_SCENARIOS.map((s) => [s.id, { status: 'PENDENTE', obtained: '—', durationMs: null }])
+      );
+
+      function renderTestSuiteTable() {
+        el.testSuiteBody.innerHTML = TEST_SCENARIOS.map((s) => {
+          const r = testResults.get(s.id);
+          let tagCls = 'tag';
+          if (r.status === 'APROVADO') tagCls = 'tag is-confirmed';
+          else if (r.status === 'FALHA') tagCls = 'tag is-soldout';
+          else if (r.status === 'EXECUTANDO') tagCls = 'tag is-pending';
+
+          const timeStr = r.durationMs !== null ? `${r.durationMs.toFixed(0)} ms` : '—';
+          const disabled = state.isRunningTests || state.isDispatching ? 'disabled' : '';
+
+          return `
+            <tr>
+              <td><strong>${s.name}</strong></td>
+              <td class="mono">${s.expected}</td>
+              <td class="mono">${r.obtained}</td>
+              <td class="mono">${timeStr}</td>
+              <td><span class="${tagCls}">${r.status}</span></td>
+              <td>
+                <button type="button" class="btn-sm" data-run-scenario="${s.id}" ${disabled}>Executar</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        for (const btn of el.testSuiteBody.querySelectorAll('[data-run-scenario]')) {
+          btn.addEventListener('click', () => runSingleScenario(btn.dataset.runScenario));
+        }
+      }
+
+      async function executeScenario(scenario) {
+        testResults.set(scenario.id, { status: 'EXECUTANDO', obtained: 'Criando evento isolado...', durationMs: null });
+        renderTestSuiteTable();
+        appendTerminalLog('info', `[CENÁRIO] Iniciando "${scenario.name}"...`);
+
+        const t0 = performance.now();
+        try {
+          const evRes = await fetchWithTimeout('/events', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name: `Teste ${scenario.id} ${Date.now().toString().slice(-4)}`,
+              price: 100,
+              quantity: scenario.stock,
+            }),
+          });
+          if (!evRes.ok) throw new Error(`POST /events retornou HTTP ${evRes.status}`);
+          const createdEvent = await evRes.json();
+          const eventId = Number(createdEvent.id);
+          appendTerminalLog('http', `[CENÁRIO ${scenario.id}] Evento isolado #${eventId} criado (estoque=${scenario.stock})`);
+
+          const { results } = await executeDispatchBatch({
+            eventId,
+            count: scenario.count,
+            concurrency: scenario.concurrency,
+            mode: scenario.mode,
+            orderQuantity: scenario.orderQuantity,
+            onHttpResult: (item) => {
+              if (!item || item.status === null) {
+                appendTerminalLog('err', `[CENÁRIO ${scenario.id}] Falha de rede: ${item?.error || 'NETWORK_ERROR'}`);
+              } else if (item.status !== 200 && item.status !== 202) {
+                appendTerminalLog('err', `[CENÁRIO ${scenario.id}] HTTP ${item.status} inesperado.`);
+              }
+            },
+          });
+
+          let http202 = 0;
+          let http200 = 0;
+          let httpErrors = 0;
+          let invalidResponses = 0;
+          const statusByOrderId = new Map();
+
+          for (const item of results) {
+            if (item && item.status !== null) {
+              if (item.status === 202) http202 += 1;
+              else if (item.status === 200) http200 += 1;
+              else httpErrors += 1;
+
+              if (item.status === 202 || item.status === 200) {
+                if (isValidOrderPayload(item.body)) {
+                  statusByOrderId.set(item.body.id, String(item.body.status));
+                } else {
+                  invalidResponses += 1;
+                }
+              }
+            } else {
+              httpErrors += 1;
+            }
+          }
+
+          if (statusByOrderId.size === 0) {
+            throw new Error('Nenhum pedido válido retornado pela API.');
+          }
+
+          appendTerminalLog('http', `[CENÁRIO ${scenario.id}] Disparo HTTP: ${http202}x 202, ${http200}x 200, ${httpErrors} erros, ${invalidResponses} inválidas.`);
+
+          const deadline = Date.now() + 45000;
+          let scenarioPollCursor = 0;
+          while (Date.now() < deadline) {
+            const pendingIds = [];
+            for (const [id, st] of statusByOrderId.entries()) {
+              if (st === 'PENDING') pendingIds.push(id);
+            }
+            if (pendingIds.length === 0) break;
+
+            const { batch: chunk, nextCursor } = pickRotatingPendingBatch(pendingIds, scenarioPollCursor, 20);
+            scenarioPollCursor = nextCursor;
+
+            const orders = await Promise.all(
+              chunk.map((id) =>
+                fetchWithTimeout(`/orders/${id}`, {}, REQUEST_TIMEOUT_MS)
+                  .then(async (r) => (r.ok ? await r.json() : null))
+                  .catch(() => null)
+              )
+            );
+            let changed = 0;
+            for (const o of orders) {
+              if (isValidOrderPayload(o)) {
+                const prev = statusByOrderId.get(o.id);
+                if (prev !== o.status) {
+                  statusByOrderId.set(o.id, String(o.status));
+                  changed += 1;
+                  if (statusByOrderId.size <= 30 || changed <= 3) {
+                    appendTerminalLog('poll', `[CENÁRIO ${scenario.id}] Pedido #${o.id}: ${prev} → ${o.status}`);
+                  }
+                }
+              }
+            }
+            if (statusByOrderId.size > 30 && changed > 3) {
+              appendTerminalLog('poll', `[CENÁRIO ${scenario.id}] +${changed - 3} pedidos atualizados no ciclo.`);
+            }
+
+            const stillPending = Array.from(statusByOrderId.values()).filter((s) => s === 'PENDING').length;
+            if (stillPending === 0) break;
+            await new Promise((r) => setTimeout(r, 350));
+          }
+
+          const counts = { PENDING: 0, CONFIRMED: 0, SOLD_OUT: 0 };
+          for (const st of statusByOrderId.values()) {
+            if (st in counts) counts[st] += 1;
+          }
+
+          const finalEvRes = await fetchWithTimeout(`/events/${eventId}`);
+          if (!finalEvRes.ok) throw new Error(`GET /events/${eventId} retornou HTTP ${finalEvRes.status}`);
+          const finalEv = await finalEvRes.json();
+          if (Number(finalEv.id) !== eventId) {
+            throw new Error(`Evento divergente retornado (#${finalEv.id} != #${eventId})`);
+          }
+          const finalStock = Number(finalEv.quantity);
+          const durationMs = performance.now() - t0;
+
+          if (httpErrors > 0 || invalidResponses > 0 || counts.PENDING > 0) {
+            const msg = counts.PENDING > 0
+              ? `Timeout / dados insuficientes (${counts.PENDING} pedido(s) PENDING)`
+              : `Falha de comunicação (${httpErrors} erros HTTP/rede, ${invalidResponses} inválidas)`;
+            testResults.set(scenario.id, {
+              status: 'FALHA',
+              obtained: msg,
+              durationMs,
+            });
+            appendTerminalLog('err', `[CENÁRIO ${scenario.id}] FALHA: ${msg}.`);
+            renderTestSuiteTable();
+            return;
+          }
+
+          const verdict = scenario.validate({
+            counts,
+            http202,
+            http200,
+            httpErrors,
+            uniqueIdsCount: statusByOrderId.size,
+            finalStock,
+          });
+
+          testResults.set(scenario.id, {
+            status: verdict.ok ? 'APROVADO' : 'FALHA',
+            obtained: verdict.obtained,
+            durationMs,
+          });
+          appendTerminalLog(
+            verdict.ok ? 'ok' : 'err',
+            `[CENÁRIO ${scenario.id}] ${verdict.ok ? 'APROVADO' : 'FALHA'} (${durationMs.toFixed(0)} ms): ${verdict.obtained}`
+          );
+        } catch (err) {
+          const durationMs = performance.now() - t0;
+          testResults.set(scenario.id, {
+            status: 'FALHA',
+            obtained: `Erro: ${err.message}`,
+            durationMs,
+          });
+          appendTerminalLog('err', `[CENÁRIO ${scenario.id}] ERRO: ${err.message}`);
+        }
+        renderTestSuiteTable();
+      }
+
+      async function runSingleScenario(scenarioId) {
+        if (isBusy()) return;
+        const scenario = TEST_SCENARIOS.find((s) => s.id === scenarioId);
+        if (!scenario) return;
+
+        stopPolling();
+        state.isRunningTests = true;
+        syncControlsLock();
+        setGlobalStatus('running', `Executando cenário: ${scenario.name}...`);
+
+        await executeScenario(scenario);
+        await Promise.allSettled([loadEvents(), loadDlqCount()]);
+
+        state.isRunningTests = false;
+        syncControlsLock();
+        const res = testResults.get(scenario.id);
+        setGlobalStatus(res.status === 'APROVADO' ? 'ok' : 'error', `Cenário finalizado: ${res.status}`);
+      }
+
+      async function runAllScenarios() {
+        if (isBusy()) return;
+
+        stopPolling();
+        state.isRunningTests = true;
+        syncControlsLock();
+        setGlobalStatus('running', 'Executando suíte de cenários em sequência...');
+        appendTerminalLog('info', 'Iniciando execução sequencial de todos os cenários automatizados.');
+
+        for (const scenario of TEST_SCENARIOS) {
+          await executeScenario(scenario);
+        }
+
+        await Promise.allSettled([loadEvents(), loadDlqCount()]);
+        state.isRunningTests = false;
+        syncControlsLock();
+
+        const passed = Array.from(testResults.values()).filter((r) => r.status === 'APROVADO').length;
+        const allPassed = passed === TEST_SCENARIOS.length;
+        setGlobalStatus(allPassed ? 'ok' : 'error', `Suíte: ${passed}/${TEST_SCENARIOS.length} aprovados`);
+        appendTerminalLog(allPassed ? 'ok' : 'err', `Suíte finalizada: ${passed}/${TEST_SCENARIOS.length} cenários aprovados.`);
+      }
+
+      el.themeBtn.addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-theme');
+        applyTheme(current === 'dark' ? 'light' : 'dark');
+      });
+
+      el.refreshEventsBtn.addEventListener('click', () => loadEvents());
+      el.refreshDlqBtn.addEventListener('click', () => loadDlqCount());
+
+      el.eventSelect.addEventListener('change', async () => {
+        stopPolling();
+        hideOversellingBanner();
+        const val = Number(el.eventSelect.value);
+        if (!val) {
+          state.selectedEventId = null;
+          renderActiveEvent(null);
+          return;
+        }
+        state.selectedEventId = val;
+        try {
+          await loadEventDetails(val);
+        } catch (err) {
+          setGlobalStatus('error', err.message);
+        }
+      });
+
+      el.createEventForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = el.evName.value.trim();
+        const price = Number(el.evPrice.value);
+        const quantity = Number(el.evQty.value);
+
+        if (name.length < 3 || !Number.isFinite(price) || price < 0 || !Number.isInteger(quantity) || quantity < 1 || quantity > 10000) {
+          el.createEventMsg.className = 'inline-msg is-error';
+          el.createEventMsg.textContent = 'Informe nome (>= 3 chars), preço (>= 0) e ingressos inteiros entre 1 e 10.000.';
+          return;
+        }
+
+        el.createEventBtn.disabled = true;
+        el.createEventMsg.className = 'inline-msg';
+        el.createEventMsg.textContent = 'Criando evento...';
+
+        try {
+          const payload = { name, price, quantity };
+          const res = await fetchWithTimeout('/events', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const body = await res.json();
+          if (!res.ok) {
+            throw new Error(typeof body.error === 'string' ? body.error : `HTTP ${res.status}`);
+          }
+          el.createEventMsg.className = 'inline-msg is-ok';
+          el.createEventMsg.textContent = `Evento #${body.id} criado com ${formatInt(body.quantity)} ingressos.`;
+          appendTerminalLog('ok', `Evento #${body.id} ("${name}") criado com ${body.quantity} ingressos.`);
+          stopPolling();
+          hideOversellingBanner();
+          await loadEvents(Number(body.id));
+        } catch (err) {
+          el.createEventMsg.className = 'inline-msg is-error';
+          el.createEventMsg.textContent = `Erro ao criar evento: ${err.message}`;
+          appendTerminalLog('err', `Erro ao criar evento: ${err.message}`);
+        } finally {
+          el.createEventBtn.disabled = false;
+        }
+      });
+
+      el.customDispatchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const count = Number(el.customReqCount.value);
+        const concurrency = Number(el.customConcurrency.value);
+        if (!Number.isInteger(count) || count < 1 || count > 2000) {
+          el.customDispatchMsg.className = 'inline-msg is-error';
+          el.customDispatchMsg.textContent = 'Quantidade inválida. Informe um número inteiro entre 1 e 2.000.';
+          return;
+        }
+        if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 50) {
+          el.customDispatchMsg.className = 'inline-msg is-error';
+          el.customDispatchMsg.textContent = 'Concorrência inválida. Informe um número inteiro entre 1 e 50.';
+          return;
+        }
+        el.customDispatchMsg.className = 'inline-msg';
+        el.customDispatchMsg.textContent = `Disparo personalizado configurado: ${formatInt(count)} requisições com até ${concurrency} em paralelo.`;
+        runConcurrentDispatch(count, 'unique', concurrency);
+      });
+
+      el.clearTerminalBtn.addEventListener('click', () => {
+        el.terminalLog.innerHTML = '';
+        appendTerminalLog('info', 'Log limpo pelo usuário.');
+      });
+
+      el.runAllTestsBtn.addEventListener('click', () => runAllScenarios());
+
+      for (const btn of el.dispatchButtons) {
+        btn.addEventListener('click', () => {
+          const count = Number(btn.dataset.dispatchCount);
+          const mode = btn.dataset.dispatchMode || 'unique';
+          runConcurrentDispatch(count, mode);
+        });
+      }
+
+      function closeHelpPopover(restoreFocus = false) {
+        el.helpPopover.classList.remove('is-open');
+        if (state.activeHelpBtn) {
+          state.activeHelpBtn.setAttribute('aria-expanded', 'false');
+          if (restoreFocus) {
+            state.activeHelpBtn.focus();
+          }
+          state.activeHelpBtn = null;
+        }
+      }
+
+      function positionHelpPopover(anchorBtn) {
+        const rect = anchorBtn.getBoundingClientRect();
+        const popRect = el.helpPopover.getBoundingClientRect();
+        const margin = 12;
+        let left = rect.left;
+        if (left + popRect.width > window.innerWidth - margin) {
+          left = window.innerWidth - popRect.width - margin;
+        }
+        if (left < margin) left = margin;
+
+        let top = rect.bottom + 8;
+        if (top + popRect.height > window.innerHeight - margin) {
+          top = Math.max(margin, rect.top - popRect.height - 8);
+        }
+        el.helpPopover.style.left = `${left}px`;
+        el.helpPopover.style.top = `${top}px`;
+      }
+
+      function openHelpPopover(btn) {
+        const topicKey = btn.dataset.helpTopic;
+        const topic = HELP_TOPICS[topicKey];
+        if (!topic) return;
+
+        if (state.activeHelpBtn === btn && el.helpPopover.classList.contains('is-open')) {
+          closeHelpPopover(false);
+          return;
+        }
+
+        closeHelpPopover(false);
+        state.activeHelpBtn = btn;
+        btn.setAttribute('aria-expanded', 'true');
+        el.helpPopoverTitle.textContent = topic.title;
+        el.helpPopoverBody.textContent = topic.body;
+        el.helpPopover.classList.add('is-open');
+        positionHelpPopover(btn);
+      }
+
+      for (const btn of el.helpButtons) {
+        btn.innerHTML = ICONS.circleHelp;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openHelpPopover(btn);
+        });
+      }
+
+      el.helpPopoverClose.addEventListener('click', () => closeHelpPopover(true));
+      document.addEventListener('click', (e) => {
+        if (
+          el.helpPopover.classList.contains('is-open') &&
+          !el.helpPopover.contains(e.target) &&
+          !e.target.closest('[data-help-topic]')
+        ) {
+          closeHelpPopover(false);
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && el.helpPopover.classList.contains('is-open')) {
+          closeHelpPopover(true);
+        }
+      });
+      window.addEventListener('resize', () => {
+        if (el.helpPopover.classList.contains('is-open') && state.activeHelpBtn) {
+          positionHelpPopover(state.activeHelpBtn);
+        }
+      });
+
+      const savedTheme = localStorage.getItem('catraca-theme') || 'dark';
+      applyTheme(savedTheme);
+      renderTestSuiteTable();
+      syncControlsLock();
+      appendTerminalLog('info', 'Painel Catraca inicializado. Pronto para testes.');
+      loadEvents();
+      loadDlqCount();
+    })();
+  </script>
+</body>
+</html>

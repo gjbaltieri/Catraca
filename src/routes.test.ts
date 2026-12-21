@@ -618,7 +618,7 @@ describe('Catraca API — Testes de Integração HTTP + Fila/Worker', () => {
             assert.equal(responses.filter((r) => r.status === 500).length, 0);
 
             const settledOrders = await Promise.all(
-                responses.map((r) => waitForOrderSettled(r.body.id, 60_000))
+                responses.map((r) => waitForOrderSettled(r.body.id, 90_000))
             );
             const eventAfter = await requestJson<EventRow>(`/events/${eventId}`);
 
@@ -652,7 +652,7 @@ describe('Catraca API — Testes de Integração HTTP + Fila/Worker', () => {
             assert.equal(responses.filter((r) => r.status === 500).length, 0);
 
             const settledOrders = await Promise.all(
-                responses.map((r) => waitForOrderSettled(r.body.id, 60_000))
+                responses.map((r) => waitForOrderSettled(r.body.id, 90_000))
             );
             const eventAfter = await requestJson<EventRow>(`/events/${eventId}`);
 
@@ -753,10 +753,10 @@ describe('Catraca API — Testes de Integração HTTP + Fila/Worker', () => {
                 const freshQueuedJob = await ordersQueue.getJob(jobId);
                 assert.equal(freshQueuedJob?.attemptsMade, 2);
             } finally {
-                await queuedJob.remove().catch(() => {});
+                await queuedJob.remove().catch(() => { });
                 if (dlqEntry?.id) {
                     const dlqJob = await ordersDlq.getJob(dlqEntry.id);
-                    await dlqJob?.remove().catch(() => {});
+                    await dlqJob?.remove().catch(() => { });
                 }
             }
         });

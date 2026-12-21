@@ -50,7 +50,10 @@ Crie um arquivo `.env` na raiz com base no [.env.example](.env.example):
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/catraca
 REDIS_HOST=127.0.0.1
 REDIS_PORT=6379
+PORT=3000
 ```
+
+> *Nota:* `PORT` é opcional (padrão `3000`). A conexão em [src/database/connection.ts](src/database/connection.ts) desativa SSL automaticamente para `localhost`/`127.0.0.1` e habilita SSL para bancos remotos em nuvem (ex.: Neon).
 
 ### 3. Banco de dados e Redis
 Suba o PostgreSQL (já aplicando o [schema.sql](schema.sql) na inicialização) e o Redis via Docker:
@@ -80,9 +83,9 @@ npm run worker
 ## Endpoints
 
 ### Eventos
-- `POST /events` — Cadastra um evento (`name` >= 3 chars, `price` >= 0, `quantity` inteiro >= 1). Retorna `201`.
-- `GET /events` — Lista eventos com estoque disponível (`quantity > 0`).
-- `GET /events/:id` — Consulta evento por ID (`400` inválido, `404` inexistente).
+- `POST /events` — Cadastra um evento com body `{ name, price, quantity }` (`name` >= 3 chars, `price` >= 0, `quantity` inteiro >= 1). Retorna `201` com o registro criado (`id`, `eventname`, `price`, `quantity`, `created_at`).
+- `GET /events` — Lista apenas eventos com estoque disponível (`quantity > 0`), ordenados por `created_at ASC`.
+- `GET /events/:id` — Consulta evento por ID, inclusive quando já esgotado (`quantity = 0`). Retorna `200`, `400` (ID inválido) ou `404` (inexistente).
 
 ### Pedidos e Fila
 - `POST /orders` — Requer header `Idempotency-Key` e body `{ eventId, email, quantity }`.
@@ -96,15 +99,30 @@ npm run worker
 
 ## Testes
 
-Executa testes unitários e de integração HTTP + Redis/Worker (incluindo testes de concorrência com 50 compradores simultâneos e DLQ):
+A suíte conta com **43 testes em 11 suítes** (**23 unitários** em 5 suítes + **20 de integração E2E** em 6 suítes).
+
+### Testes unitários (sem Docker / banco / Redis)
+Executam [src/main.test.ts](src/main.test.ts) e [src/repository/eventsRepository.test.ts](src/repository/eventsRepository.test.ts) com mocks em memória (`~500 ms`), sem depender de infraestrutura externa:
 
 ```bash
 npm test
+# ou com saída resumida:
+npm run test:unit
 ```
 
-Para saída resumida:
+### Testes de integração E2E e suíte completa (requer PostgreSQL + Redis ativos)
+Os testes em [src/routes.test.ts](src/routes.test.ts) sobem processos reais da API e do Worker contra PostgreSQL e Redis reais para validar comportamentos que mocks não conseguem provar: lock pessimista (`SELECT ... FOR UPDATE`), constraints de banco (`23505` de idempotência e `23503` de chave estrangeira), disputa simultânea de 50 compradores no BullMQ e encaminhamento para a `orders-dlq`.
+
+Garanta que `docker compose up -d` (ou suas instâncias locais/cloud) esteja em execução antes de rodar:
 
 ```bash
+# Somente integração E2E (20 testes)
+npm run test:e2e
+
+# Suíte completa: unitários + E2E (43 testes)
+npm run test:all
+
+# Suíte completa com saída resumida
 npm run test:short
 ```
 
@@ -132,6 +150,47 @@ Parâmetros opcionais via variáveis de ambiente:
 - **Tempo total (recepção HTTP):** `462.1 ms`
 - **Throughput:** `432.8 req/s`
 - **Latência HTTP:** `min=56.6 ms | avg=100.8 ms | p50=84.4 ms | p95=185.0 ms | p99=198.1 ms | max=204.8 ms`
-- **Consistência pós-worker:** `25 CONFIRMED`, estoque final `0` (**zero overselling**).
+- **Consistência pós-worker:** `25 CONFIRMED` e `175 SOLD_OUT` (`200/200` pedidos liquidados), estoque final `0` (**zero overselling**).
 
 > *Nota: Em testes com PostgreSQL remoto (cloud com SSL), o throughput HTTP medido foi de `10.7 req/s` (`p50=5.2 s`) devido à latência de rede no `INSERT PENDING`; com o banco local no Docker, a API atingiu `432.8 req/s`.*
+
+---
+
+## Modelo de dados
+
+Definido em [schema.sql](schema.sql):
+
+| Tabela | Colunas principais e garantias de integridade |
+|---|---|
+| `events` | `id` (PK), `eventName`, `price` (`CHECK (price >= 0)`), `quantity` (`CHECK (quantity >= 0)` — impede estoque negativo no banco), `created_at`, `updated_at`, `published_at` |
+| `orders` | `id` (PK), `event_id` (FK → `events.id`), `customer_email`, `quantity` (`CHECK (quantity > 0)`), `status` (`PENDING` \| `CONFIRMED` \| `SOLD_OUT`), `idempotency_key` (`UNIQUE` — impede pedidos duplicados), `created_at` |
+
+---
+
+## Estrutura do projeto
+
+```text
+catraca/
+├── docker-compose.yml                         # PostgreSQL 16 (aplica schema.sql) + Redis 7
+├── schema.sql                                 # Tabelas events e orders com constraints
+├── .env.example                               # Exemplo de variáveis de ambiente
+├── package.json
+├── tsconfig.json
+├── scripts/
+│   ├── benchmark.ts                           # Teste de carga concorrente + verificação de estoque
+│   └── compact-reporter.mjs                   # Reporter compacto e colorido para node:test
+└── src/
+    ├── main.ts                                # API HTTP Express + validação Zod
+    ├── main.test.ts                           # Testes unitários dos repositórios de pedidos (18 testes)
+    ├── routes.test.ts                         # Testes E2E HTTP + Worker + Concorrência + DLQ (20 testes)
+    ├── database/
+    │   └── connection.ts                      # Pool PostgreSQL com detecção automática de SSL
+    ├── queue/
+    │   └── ordersQueue.ts                     # Filas BullMQ (orders com retry exponencial e orders-dlq)
+    ├── repository/
+    │   ├── eventsRepository.ts                # Criação e consulta de eventos
+    │   ├── eventsRepository.test.ts           # Testes unitários de eventos (5 testes)
+    │   └── ordersRepository.ts                # Pedido PENDING idempotente e processamento FOR UPDATE
+    └── workers/
+        └── ordersWorker.ts                    # Consumidor BullMQ (concorrência 5) e roteamento para DLQ
+```
