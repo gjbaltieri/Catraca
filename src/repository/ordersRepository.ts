@@ -85,3 +85,34 @@ export async function getOrderById(id: number) {
     );
     return result.rows[0] ?? null;
 }
+
+export async function createPendingOrder(
+    eventId: number,
+    customerEmail: string,
+    quantity: number,
+    idempotencyKey: string
+) {
+    try {
+        const { rows } = await db.query(
+            `INSERT INTO orders (event_id, customer_email, quantity, status, idempotency_key)
+             VALUES ($1, $2, $3, 'PENDING', $4)
+             RETURNING *`,
+            [eventId, customerEmail, quantity, idempotencyKey]
+        );
+        return { order: rows[0], alreadyExisted: false }
+    } catch (err: any) {
+        if (err.code === '23505') {
+            const existing = await db.query(
+                `SELECT * FROM orders WHERE idempotency_key = $1`,
+                [idempotencyKey]
+            );
+            return { order: existing.rows[0], alreadyExisted: true }
+        }
+
+        if (err.code === '23503') {
+            return { error: 'NOT_FOUND' as const } //erro se a idempotency_key não existir
+        }
+
+        throw err;
+    }
+}
