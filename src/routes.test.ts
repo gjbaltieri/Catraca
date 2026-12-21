@@ -6,6 +6,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { db } from './database/connection';
+import { ordersDlq, ordersQueue } from './queue/ordersQueue';
 
 interface EventRow {
     id: string | number;
@@ -191,6 +192,8 @@ describe('Catraca API — Testes de Integração HTTP + Fila/Worker', () => {
     after(async () => {
         await stopProcess(workerProcess);
         await stopProcess(serverProcess);
+        await ordersQueue.close();
+        await ordersDlq.close();
         await db.end();
     });
 
@@ -657,6 +660,105 @@ describe('Catraca API — Testes de Integração HTTP + Fila/Worker', () => {
             assert.equal(settledOrders.filter((o) => o.status === 'CONFIRMED').length, 5);
             assert.equal(settledOrders.filter((o) => o.status === 'SOLD_OUT').length, 45);
             assert.equal(eventAfter.body.quantity, 0);
+        });
+    });
+
+    describe('DLQ (Dead Letter Queue)', () => {
+        interface DlqJobResponse {
+            id?: string;
+            name: string;
+            data: {
+                originalJobId?: string;
+                data?: { orderId?: number };
+                error?: string;
+                failedAt?: string;
+            };
+        }
+
+        it('ordersQueue deve estar configurada com 3 tentativas, backoff exponencial e fila orders-dlq', () => {
+            // Arrange / Act / Assert
+            assert.equal(ordersQueue.name, 'orders');
+            assert.equal(ordersDlq.name, 'orders-dlq');
+            assert.deepEqual(ordersQueue.opts.defaultJobOptions, {
+                attempts: 3,
+                backoff: {
+                    type: 'exponential',
+                    delay: 1000,
+                },
+                removeOnComplete: 100,
+                removeOnFail: false,
+            });
+        });
+
+        it('GET /dlq deve retornar 200 listando jobs em espera na fila orders-dlq', async () => {
+            // Arrange
+            const payload = {
+                originalJobId: `test-dlq-${Date.now()}`,
+                data: { orderId: 12345 },
+                error: 'Erro simulado de infraestrutura',
+                failedAt: new Date().toISOString(),
+            };
+            const addedJob = await ordersDlq.add('dead-letter', payload);
+
+            try {
+                // Act
+                const res = await requestJson<DlqJobResponse[]>('/dlq');
+
+                // Assert
+                assert.equal(res.status, 200);
+                assert.ok(Array.isArray(res.body));
+                const found = res.body.find((job) => job.id === addedJob.id);
+                assert.ok(found, 'Job da DLQ deveria aparecer em GET /dlq');
+                assert.equal(found.name, 'dead-letter');
+                assert.deepEqual(found.data, payload);
+            } finally {
+                await addedJob.remove();
+            }
+        });
+
+        it('worker deve retentar job com falha definitiva e enviá-lo para orders-dlq ao esgotar as tentativas', async () => {
+            // Arrange: orderId fora da faixa INTEGER (32 bits) provoca erro no PostgreSQL e aciona retry -> DLQ
+            const invalidIntOrderId = 9_999_999_999_999;
+            const jobId = `dlq-e2e-${Date.now()}`;
+            const queuedJob = await ordersQueue.add(
+                'process-order',
+                { orderId: invalidIntOrderId },
+                {
+                    jobId,
+                    attempts: 2,
+                    backoff: { type: 'fixed', delay: 50 },
+                }
+            );
+
+            let dlqEntry: DlqJobResponse | undefined;
+            try {
+                // Act: aguarda o worker esgotar as 2 tentativas e mover o job para orders-dlq
+                const deadline = Date.now() + 15_000;
+                while (Date.now() < deadline) {
+                    const res = await requestJson<DlqJobResponse[]>('/dlq');
+                    assert.equal(res.status, 200);
+                    dlqEntry = res.body.find((item) => item.data?.originalJobId === jobId);
+                    if (dlqEntry) break;
+                    await sleep(100);
+                }
+
+                // Assert
+                assert.ok(dlqEntry, 'Job deveria ter sido movido para orders-dlq após esgotar tentativas');
+                assert.equal(dlqEntry.name, 'dead-letter');
+                assert.equal(dlqEntry.data.originalJobId, jobId);
+                assert.equal(dlqEntry.data.data?.orderId, invalidIntOrderId);
+                assert.ok(dlqEntry.data.error && dlqEntry.data.error.length > 0);
+                assert.ok(!Number.isNaN(Date.parse(dlqEntry.data.failedAt ?? '')));
+
+                const freshQueuedJob = await ordersQueue.getJob(jobId);
+                assert.equal(freshQueuedJob?.attemptsMade, 2);
+            } finally {
+                await queuedJob.remove().catch(() => {});
+                if (dlqEntry?.id) {
+                    const dlqJob = await ordersDlq.getJob(dlqEntry.id);
+                    await dlqJob?.remove().catch(() => {});
+                }
+            }
         });
     });
 });

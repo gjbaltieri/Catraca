@@ -3,7 +3,7 @@ import type { Request, Response, NextFunction } from 'express'
 import * as z from "zod";
 import { createEvent, getEventById, getEvents } from './repository/eventsRepository'
 import { createPendingOrder, getOrderById } from './repository/ordersRepository';
-import { ordersQueue } from './queue/ordersQueue';
+import { ordersDlq, ordersQueue } from './queue/ordersQueue';
 
 const app = express()
 const createEventSchema = z.object({
@@ -92,10 +92,22 @@ app.get('/orders/:id', async (req, res) => {
     return res.status(200).json(event)
 })
 
+app.get('/dlq', async (_req, res) => {
+    const jobs = await ordersDlq.getJobs(['waiting', 'delayed', 'failed']);
+    return res.status(200).json(
+        jobs.map((job) => ({
+            id: job.id,
+            name: job.name,
+            data: job.data,
+        }))
+    );
+});
+
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
     console.error(err);
     return res.status(500).json({ error: 'Erro interno do servidor' });
 });
+
 
 app.listen(3000, () => {
     console.log('listen 3000')
