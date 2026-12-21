@@ -109,6 +109,8 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 
-app.listen(3000, () => {
-    console.log('listen 3000')
+const PORT = Number(process.env.PORT ?? 3000);
+
+app.listen(PORT, () => {
+    console.log(`listen ${PORT}`)
 })

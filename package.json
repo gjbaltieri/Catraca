@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "test": "tsx --test",
-    "test:short": "tsx --test --test-reporter=./scripts/compact-reporter.mjs"
+    "test:short": "tsx --test --test-reporter=./scripts/compact-reporter.mjs",
+    "worker": "tsx watch src/workers/ordersWorker.ts",
+    "benchmark": "tsx scripts/benchmark.ts"
   },
   "keywords": [],
   "author": "",

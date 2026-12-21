@@ -93,6 +93,7 @@ export async function createPendingOrder(
     idempotencyKey: string
 ) {
     try {
+
         const { rows } = await db.query(
             `INSERT INTO orders (event_id, customer_email, quantity, status, idempotency_key)
              VALUES ($1, $2, $3, 'PENDING', $4)
