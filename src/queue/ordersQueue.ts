@@ -18,3 +18,7 @@ export const ordersQueue = new Queue('orders', {
         removeOnFail: false
     },
 });
+
+export const ordersDlq = new Queue('orders-dlq', {
+    connection: redisConnection,
+});
