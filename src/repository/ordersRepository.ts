@@ -116,3 +116,58 @@ export async function createPendingOrder(
         throw err;
     }
 }
+
+export async function processOrder(orderId: number) {
+    const client = await db.connect();
+
+    try {
+        await client.query('BEGIN');
+
+        // Trava o pedido e garante idempotência do próprio Worker em caso de retry
+        const orderRes = await client.query(
+            `SELECT * FROM orders WHERE id = $1 FOR UPDATE`,
+            [orderId]
+        );
+        const order = orderRes.rows[0];
+
+        if (!order || order.status !== 'PENDING') {
+            await client.query('ROLLBACK');
+            return order?.status ?? 'IGNORED';
+        }
+
+        // Trava o evento e confere estoque
+        const eventRes = await client.query(
+            `SELECT quantity FROM events WHERE id = $1 FOR UPDATE`,
+            [order.event_id]
+        );
+        const event = eventRes.rows[0];
+
+        if (!event || event.quantity < order.quantity) {
+            await client.query(
+                `UPDATE orders SET status = 'SOLD_OUT' WHERE id = $1`,
+                [orderId]
+            );
+            await client.query('COMMIT');
+            return 'SOLD_OUT';
+        }
+
+        // Debita estoque e confirma o pedido
+        await client.query(
+            `UPDATE events SET quantity = quantity - $1 WHERE id = $2`,
+            [order.quantity, order.event_id]
+        );
+
+        await client.query(
+            `UPDATE orders SET status = 'CONFIRMED' WHERE id = $1`,
+            [orderId]
+        );
+
+        await client.query('COMMIT');
+        return 'CONFIRMED';
+    } catch (err) {
+        await client.query('ROLLBACK');
+        throw err; //Relança erro de infra para o BullMQ fazer retry
+    } finally {
+        client.release();
+    }
+}
