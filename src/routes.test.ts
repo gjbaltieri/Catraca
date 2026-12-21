@@ -4,6 +4,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
 import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { db } from './database/connection';
 
 interface EventRow {
@@ -13,30 +14,74 @@ interface EventRow {
     quantity: number;
 }
 
-interface OrderResponse {
-    order: {
-        id: number;
-        event_id: string | number;
-        customer_email: string;
-        quantity: number;
-        status: string;
-        idempotency_key: string;
-    };
-    alreadyExisted: boolean;
+interface OrderRow {
+    id: number;
+    event_id: string | number;
+    customer_email: string;
+    quantity: number;
+    status: 'PENDING' | 'CONFIRMED' | 'SOLD_OUT';
+    idempotency_key: string;
 }
 
-async function isServerUp(url: string): Promise<boolean> {
-    try {
-        const res = await fetch(`${url}/events`);
-        return res.ok;
-    } catch {
-        return false;
-    }
-}
-
-async function startServerProcess(baseUrl: string): Promise<ChildProcess> {
+async function startServerProcess(): Promise<{ child: ChildProcess; baseUrl: string }> {
     const tsxCli = path.resolve(process.cwd(), 'node_modules/tsx/dist/cli.mjs');
-    const child = spawn(process.execPath, [tsxCli, 'src/main.ts'], {
+    const bootstrap = `
+import http from 'node:http';
+const origListen = http.Server.prototype.listen;
+http.Server.prototype.listen = function (...args) {
+    if (args[0] === 3000) args[0] = 0;
+    const srv = origListen.apply(this, args);
+    srv.once('listening', () => {
+        const addr = srv.address();
+        if (addr && typeof addr === 'object') {
+            console.log('TEST_SERVER_PORT:' + addr.port);
+        }
+    });
+    return srv;
+};
+import('./src/main.ts').catch((err) => {
+    console.error(err);
+    process.exit(1);
+});
+`;
+    const child = spawn(process.execPath, [tsxCli, '-e', bootstrap], {
+        cwd: process.cwd(),
+        stdio: ['ignore', 'pipe', 'pipe'],
+    });
+
+    const port = await new Promise<number>((resolve, reject) => {
+        let stderr = '';
+        let stdoutBuf = '';
+        const timer = setTimeout(() => {
+            child.kill();
+            reject(new Error(`Timeout aguardando servidor HTTP iniciar. stderr: ${stderr}`));
+        }, 15_000);
+
+        child.stdout?.on('data', (chunk: Buffer) => {
+            stdoutBuf += chunk.toString();
+            const match = stdoutBuf.match(/TEST_SERVER_PORT:(\d+)/);
+            if (match) {
+                clearTimeout(timer);
+                resolve(Number(match[1]));
+            }
+        });
+
+        child.stderr?.on('data', (chunk: Buffer) => {
+            stderr += chunk.toString();
+        });
+
+        child.once('exit', (code) => {
+            clearTimeout(timer);
+            reject(new Error(`Servidor HTTP encerrou antes de ficar pronto (code=${code}). stderr: ${stderr}`));
+        });
+    });
+
+    return { child, baseUrl: `http://127.0.0.1:${port}` };
+}
+
+async function startNodeProcess(scriptPath: string, readyText: string, label: string): Promise<ChildProcess> {
+    const tsxCli = path.resolve(process.cwd(), 'node_modules/tsx/dist/cli.mjs');
+    const child = spawn(process.execPath, [tsxCli, scriptPath], {
         cwd: process.cwd(),
         stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -45,11 +90,11 @@ async function startServerProcess(baseUrl: string): Promise<ChildProcess> {
         let stderr = '';
         const timer = setTimeout(() => {
             child.kill();
-            reject(new Error(`Timeout aguardando servidor subir em ${baseUrl}. stderr: ${stderr}`));
+            reject(new Error(`Timeout aguardando ${label} iniciar. stderr: ${stderr}`));
         }, 15_000);
 
         child.stdout?.on('data', (chunk: Buffer) => {
-            if (chunk.toString().includes('listen 3000')) {
+            if (chunk.toString().includes(readyText)) {
                 clearTimeout(timer);
                 resolve();
             }
@@ -61,16 +106,25 @@ async function startServerProcess(baseUrl: string): Promise<ChildProcess> {
 
         child.once('exit', (code) => {
             clearTimeout(timer);
-            reject(new Error(`Servidor encerrou antes de ficar pronto (code=${code}). stderr: ${stderr}`));
+            reject(new Error(`${label} encerrou antes de ficar pronto (code=${code}). stderr: ${stderr}`));
         });
     });
 
     return child;
 }
 
-describe('Catraca API — Testes de Integração HTTP', () => {
-    const baseUrl = 'http://127.0.0.1:3000';
+async function stopProcess(child: ChildProcess | null): Promise<void> {
+    if (!child || child.exitCode !== null) return;
+    await new Promise<void>((resolve) => {
+        child.once('close', () => resolve());
+        child.kill();
+    });
+}
+
+describe('Catraca API — Testes de Integração HTTP + Fila/Worker', () => {
+    let baseUrl = '';
     let serverProcess: ChildProcess | null = null;
+    let workerProcess: ChildProcess | null = null;
     const createdEventIds: number[] = [];
 
     const requestJson = async <T = unknown>(
@@ -102,10 +156,28 @@ describe('Catraca API — Testes de Integração HTTP', () => {
         return body;
     };
 
-    before(async () => {
-        if (!(await isServerUp(baseUrl))) {
-            serverProcess = await startServerProcess(baseUrl);
+    const waitForOrderSettled = async (orderId: number, timeoutMs = 30_000): Promise<OrderRow> => {
+        const deadline = Date.now() + timeoutMs;
+        while (Date.now() < deadline) {
+            const { status, body } = await requestJson<OrderRow>(`/orders/${orderId}`);
+            if (status === 200 && body.status !== 'PENDING') {
+                return body;
+            }
+            await sleep(100);
         }
+        throw new Error(`Timeout aguardando pedido #${orderId} sair de PENDING`);
+    };
+
+    before(async () => {
+        const started = await startServerProcess();
+        serverProcess = started.child;
+        baseUrl = started.baseUrl;
+
+        workerProcess = await startNodeProcess(
+            'src/workers/ordersWorker.ts',
+            'Worker de pedidos rodando...',
+            'worker BullMQ'
+        );
     });
 
     afterEach(async () => {
@@ -117,12 +189,8 @@ describe('Catraca API — Testes de Integração HTTP', () => {
     });
 
     after(async () => {
-        if (serverProcess) {
-            await new Promise<void>((resolve) => {
-                serverProcess!.once('close', () => resolve());
-                serverProcess!.kill();
-            });
-        }
+        await stopProcess(workerProcess);
+        await stopProcess(serverProcess);
         await db.end();
     });
 
@@ -198,17 +266,19 @@ describe('Catraca API — Testes de Integração HTTP', () => {
             assert.equal(byIdRes.body.eventname, payload.name);
         });
 
-        it('evento esgotado (quantity=0) deve sair de GET /events mas continuar disponível em GET /events/:id', async () => {
+        it('evento esgotado após worker processar (quantity=0) deve sair de GET /events mas continuar disponível em GET /events/:id', async () => {
             // Arrange
             const event = await createTestEvent('Evento Esgota Lista', 50, 1);
             const eventId = Number(event.id);
 
-            const buyRes = await requestJson<OrderResponse>('/orders', {
+            const buyRes = await requestJson<OrderRow>('/orders', {
                 method: 'POST',
                 headers: { 'Idempotency-Key': `key-soldout-list-${Date.now()}` },
                 body: JSON.stringify({ eventId, email: 'vip@exemplo.com', quantity: 1 }),
             });
-            assert.equal(buyRes.status, 201);
+            assert.equal(buyRes.status, 202);
+            const settled = await waitForOrderSettled(buyRes.body.id);
+            assert.equal(settled.status, 'CONFIRMED');
 
             // Act
             const listRes = await requestJson<EventRow[]>('/events');
@@ -328,65 +398,81 @@ describe('Catraca API — Testes de Integração HTTP', () => {
             assert.equal(res.status, 404);
         });
 
-        it('compra válida, compra maior que o saldo e compra com estoque zerado devem retornar 201, 409 e 409 (nunca 404)', async () => {
+        it('POST /orders enfileira como PENDING (202) e worker finaliza como CONFIRMED ou SOLD_OUT para compra > saldo e estoque zerado', async () => {
             // Arrange
             const event = await createTestEvent('Evento Estoque Limitado', 80, 2);
             const eventId = Number(event.id);
             const validKey = `key-valid-${Date.now()}`;
 
-            // Act
-            const validPurchase = await requestJson<OrderResponse>('/orders', {
+            // Act 1: compra válida (1 de 2)
+            const validPurchase = await requestJson<OrderRow>('/orders', {
                 method: 'POST',
                 headers: { 'Idempotency-Key': validKey },
                 body: JSON.stringify({ eventId, email: 'a@exemplo.com', quantity: 1 }),
             });
-            const greaterThanBalance = await requestJson('/orders', {
+            assert.equal(validPurchase.status, 202);
+            assert.equal(validPurchase.body.status, 'PENDING');
+            assert.equal(validPurchase.body.idempotency_key, validKey);
+            const validSettled = await waitForOrderSettled(validPurchase.body.id);
+            assert.equal(validSettled.status, 'CONFIRMED');
+
+            // Act 2: compra maior que o saldo (2 quando resta 1) -> aceita 202 PENDING e worker marca SOLD_OUT
+            const greaterThanBalance = await requestJson<OrderRow>('/orders', {
                 method: 'POST',
                 headers: { 'Idempotency-Key': `key-gt-${Date.now()}` },
                 body: JSON.stringify({ eventId, email: 'b@exemplo.com', quantity: 2 }),
             });
-            const drainStock = await requestJson<OrderResponse>('/orders', {
+            assert.equal(greaterThanBalance.status, 202);
+            const gtSettled = await waitForOrderSettled(greaterThanBalance.body.id);
+            assert.equal(gtSettled.status, 'SOLD_OUT');
+
+            // Act 3: compra que zera o estoque restante (1 de 1) -> CONFIRMED
+            const drainStock = await requestJson<OrderRow>('/orders', {
                 method: 'POST',
                 headers: { 'Idempotency-Key': `key-drain-${Date.now()}` },
                 body: JSON.stringify({ eventId, email: 'c@exemplo.com', quantity: 1 }),
             });
-            const zeroStockPurchase = await requestJson('/orders', {
+            assert.equal(drainStock.status, 202);
+            const drainSettled = await waitForOrderSettled(drainStock.body.id);
+            assert.equal(drainSettled.status, 'CONFIRMED');
+
+            // Act 4: compra com estoque zerado -> aceita 202 PENDING e worker marca SOLD_OUT
+            const zeroStockPurchase = await requestJson<OrderRow>('/orders', {
                 method: 'POST',
                 headers: { 'Idempotency-Key': `key-zero-${Date.now()}` },
                 body: JSON.stringify({ eventId, email: 'd@exemplo.com', quantity: 1 }),
             });
+            assert.equal(zeroStockPurchase.status, 202);
+            const zeroSettled = await waitForOrderSettled(zeroStockPurchase.body.id);
+            assert.equal(zeroSettled.status, 'SOLD_OUT');
 
-            // Assert
-            assert.equal(validPurchase.status, 201);
-            assert.equal(validPurchase.body.order.idempotency_key, validKey);
-            assert.equal(validPurchase.body.alreadyExisted, false);
-
-            assert.equal(greaterThanBalance.status, 409);
-            assert.equal(drainStock.status, 201);
-            assert.equal(zeroStockPurchase.status, 409);
+            const eventAfter = await requestJson<EventRow>(`/events/${eventId}`);
+            assert.equal(eventAfter.body.quantity, 0);
         });
 
-        it('GET /orders/:id deve retornar 200 com o pedido salvo', async () => {
+        it('GET /orders/:id deve retornar 200 com o pedido salvo e atualizado para CONFIRMED após o worker', async () => {
             // Arrange
             const event = await createTestEvent('Evento Consulta Pedido', 90, 5);
             const eventId = Number(event.id);
             const key = `key-get-order-${Date.now()}`;
-            const created = await requestJson<OrderResponse>('/orders', {
+            const created = await requestJson<OrderRow>('/orders', {
                 method: 'POST',
                 headers: { 'Idempotency-Key': key },
                 body: JSON.stringify({ eventId, email: 'consulta@exemplo.com', quantity: 2 }),
             });
-            assert.equal(created.status, 201);
+            assert.equal(created.status, 202);
 
             // Act
-            const res = await requestJson<OrderResponse['order']>(`/orders/${created.body.order.id}`);
+            const settled = await waitForOrderSettled(created.body.id);
+            const res = await requestJson<OrderRow>(`/orders/${created.body.id}`);
 
             // Assert
             assert.equal(res.status, 200);
-            assert.equal(res.body.id, created.body.order.id);
+            assert.equal(res.body.id, created.body.id);
             assert.equal(Number(res.body.event_id), eventId);
             assert.equal(res.body.customer_email, 'consulta@exemplo.com');
             assert.equal(res.body.quantity, 2);
+            assert.equal(settled.status, 'CONFIRMED');
             assert.equal(res.body.status, 'CONFIRMED');
             assert.equal(res.body.idempotency_key, key);
         });
@@ -411,30 +497,31 @@ describe('Catraca API — Testes de Integração HTTP', () => {
     });
 
     describe('Idempotência', () => {
-        it('reenvio sequencial com a mesma Idempotency-Key deve retornar 200, mesmo order.id e manter estoque intacto', async () => {
+        it('reenvio sequencial com a mesma Idempotency-Key deve retornar 200, mesmo id e debitar o estoque só uma vez', async () => {
             // Arrange
             const event = await createTestEvent('Evento Idempotência Seq', 100, 5);
             const eventId = Number(event.id);
             const key = `key-seq-${Date.now()}`;
 
             // Act
-            const first = await requestJson<OrderResponse>('/orders', {
+            const first = await requestJson<OrderRow>('/orders', {
                 method: 'POST',
                 headers: { 'Idempotency-Key': key },
                 body: JSON.stringify({ eventId, email: 'seq@exemplo.com', quantity: 2 }),
             });
-            const second = await requestJson<OrderResponse>('/orders', {
+            const second = await requestJson<OrderRow>('/orders', {
                 method: 'POST',
                 headers: { 'Idempotency-Key': key },
                 body: JSON.stringify({ eventId, email: 'seq@exemplo.com', quantity: 2 }),
             });
+            const settled = await waitForOrderSettled(first.body.id);
             const eventAfter = await requestJson<EventRow>(`/events/${eventId}`);
 
             // Assert
-            assert.equal(first.status, 201);
+            assert.equal(first.status, 202);
             assert.equal(second.status, 200);
-            assert.equal(second.body.alreadyExisted, true);
-            assert.equal(second.body.order.id, first.body.order.id);
+            assert.equal(second.body.id, first.body.id);
+            assert.equal(settled.status, 'CONFIRMED');
             assert.equal(eventAfter.body.quantity, 3);
         });
 
@@ -445,7 +532,7 @@ describe('Catraca API — Testes de Integração HTTP', () => {
             const key = `key-reuse-${Date.now()}`;
 
             // Act
-            const first = await requestJson<OrderResponse>('/orders', {
+            const first = await requestJson<OrderRow>('/orders', {
                 method: 'POST',
                 headers: { 'Idempotency-Key': key },
                 body: JSON.stringify({
@@ -454,7 +541,7 @@ describe('Catraca API — Testes de Integração HTTP', () => {
                     quantity: 1,
                 }),
             });
-            const second = await requestJson<OrderResponse>('/orders', {
+            const second = await requestJson<OrderRow>('/orders', {
                 method: 'POST',
                 headers: { 'Idempotency-Key': key },
                 body: JSON.stringify({
@@ -463,17 +550,17 @@ describe('Catraca API — Testes de Integração HTTP', () => {
                     quantity: 3,
                 }),
             });
+            await waitForOrderSettled(first.body.id);
             const secondEventAfter = await requestJson<EventRow>(`/events/${secondEvent.id}`);
 
             // Assert
-            assert.equal(first.status, 201);
+            assert.equal(first.status, 202);
             assert.equal(second.status, 200);
-            assert.equal(second.body.alreadyExisted, true);
-            assert.equal(second.body.order.id, first.body.order.id);
+            assert.equal(second.body.id, first.body.id);
             assert.equal(secondEventAfter.body.quantity, 4);
         });
 
-        it('5 cliques simultâneos (Promise.all) com a mesma chave devem retornar 1x 201, 4x 200, mesmo order.id e debitar só 1 ingresso', async () => {
+        it('5 cliques simultâneos (Promise.all) com a mesma chave devem retornar 1x 202, 4x 200, mesmo id e debitar só 1 ingresso', async () => {
             // Arrange
             const event = await createTestEvent('Evento Idempotência Simultânea', 100, 1);
             const eventId = Number(event.id);
@@ -482,29 +569,29 @@ describe('Catraca API — Testes de Integração HTTP', () => {
             // Act
             const responses = await Promise.all(
                 Array.from({ length: 5 }, () =>
-                    requestJson<OrderResponse>('/orders', {
+                    requestJson<OrderRow>('/orders', {
                         method: 'POST',
                         headers: { 'Idempotency-Key': key },
                         body: JSON.stringify({ eventId, email: 'sim@exemplo.com', quantity: 1 }),
                     })
                 )
             );
+            const orderIds = [...new Set(responses.map((r) => r.body.id))];
+            assert.equal(orderIds.length, 1);
+
+            const settled = await waitForOrderSettled(orderIds[0]!);
             const eventAfter = await requestJson<EventRow>(`/events/${eventId}`);
 
             // Assert
-            const createdCount = responses.filter((r) => r.status === 201).length;
-            const existingCount = responses.filter((r) => r.status === 200).length;
-            assert.equal(createdCount, 1);
-            assert.equal(existingCount, 4);
-
-            const orderIds = new Set(responses.map((r) => r.body.order.id));
-            assert.equal(orderIds.size, 1);
+            assert.equal(responses.filter((r) => r.status === 202).length, 1);
+            assert.equal(responses.filter((r) => r.status === 200).length, 4);
+            assert.equal(settled.status, 'CONFIRMED');
             assert.equal(eventAfter.body.quantity, 0);
         });
     });
 
     describe('Concorrência', () => {
-        it('50 compradores simultâneos disputando 1 ingresso devem resultar em 1x 201, 49x 409, 0x 500 e estoque final 0', async () => {
+        it('50 compradores simultâneos disputando 1 ingresso devem enfileirar 50x 202 (0x 500) e worker deve finalizar com 1x CONFIRMED, 49x SOLD_OUT e estoque final 0', async () => {
             // Arrange
             const event = await createTestEvent('Evento Disputa 1 Ingresso', 150, 1);
             const eventId = Number(event.id);
@@ -513,7 +600,7 @@ describe('Catraca API — Testes de Integração HTTP', () => {
             // Act
             const responses = await Promise.all(
                 Array.from({ length: 50 }, (_, i) =>
-                    requestJson('/orders', {
+                    requestJson<OrderRow>('/orders', {
                         method: 'POST',
                         headers: { 'Idempotency-Key': `conc-1-${runId}-${i}` },
                         body: JSON.stringify({
@@ -524,16 +611,21 @@ describe('Catraca API — Testes de Integração HTTP', () => {
                     })
                 )
             );
+            assert.equal(responses.filter((r) => r.status === 202).length, 50);
+            assert.equal(responses.filter((r) => r.status === 500).length, 0);
+
+            const settledOrders = await Promise.all(
+                responses.map((r) => waitForOrderSettled(r.body.id, 60_000))
+            );
             const eventAfter = await requestJson<EventRow>(`/events/${eventId}`);
 
             // Assert
-            assert.equal(responses.filter((r) => r.status === 201).length, 1);
-            assert.equal(responses.filter((r) => r.status === 409).length, 49);
-            assert.equal(responses.filter((r) => r.status === 500).length, 0);
+            assert.equal(settledOrders.filter((o) => o.status === 'CONFIRMED').length, 1);
+            assert.equal(settledOrders.filter((o) => o.status === 'SOLD_OUT').length, 49);
             assert.equal(eventAfter.body.quantity, 0);
         });
 
-        it('50 compradores simultâneos disputando 5 ingressos devem resultar em 5x 201, 45x 409, 0x 500 e estoque final 0', async () => {
+        it('50 compradores simultâneos disputando 5 ingressos devem enfileirar 50x 202 (0x 500) e worker deve finalizar com 5x CONFIRMED, 45x SOLD_OUT e estoque final 0', async () => {
             // Arrange
             const event = await createTestEvent('Evento Disputa 5 Ingressos', 150, 5);
             const eventId = Number(event.id);
@@ -542,7 +634,7 @@ describe('Catraca API — Testes de Integração HTTP', () => {
             // Act
             const responses = await Promise.all(
                 Array.from({ length: 50 }, (_, i) =>
-                    requestJson('/orders', {
+                    requestJson<OrderRow>('/orders', {
                         method: 'POST',
                         headers: { 'Idempotency-Key': `conc-5-${runId}-${i}` },
                         body: JSON.stringify({
@@ -553,12 +645,17 @@ describe('Catraca API — Testes de Integração HTTP', () => {
                     })
                 )
             );
+            assert.equal(responses.filter((r) => r.status === 202).length, 50);
+            assert.equal(responses.filter((r) => r.status === 500).length, 0);
+
+            const settledOrders = await Promise.all(
+                responses.map((r) => waitForOrderSettled(r.body.id, 60_000))
+            );
             const eventAfter = await requestJson<EventRow>(`/events/${eventId}`);
 
             // Assert
-            assert.equal(responses.filter((r) => r.status === 201).length, 5);
-            assert.equal(responses.filter((r) => r.status === 409).length, 45);
-            assert.equal(responses.filter((r) => r.status === 500).length, 0);
+            assert.equal(settledOrders.filter((o) => o.status === 'CONFIRMED').length, 5);
+            assert.equal(settledOrders.filter((o) => o.status === 'SOLD_OUT').length, 45);
             assert.equal(eventAfter.body.quantity, 0);
         });
     });

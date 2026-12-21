@@ -2,7 +2,8 @@ import express from 'express';
 import type { Request, Response, NextFunction } from 'express'
 import * as z from "zod";
 import { createEvent, getEventById, getEvents } from './repository/eventsRepository'
-import { createOrder, getOrderById } from './repository/ordersRepository';
+import { createPendingOrder, getOrderById } from './repository/ordersRepository';
+import { ordersQueue } from './queue/ordersQueue';
 
 const app = express()
 const createEventSchema = z.object({
@@ -11,7 +12,7 @@ const createEventSchema = z.object({
     quantity: z.number().int().min(1)
 });
 const idSchema = z.coerce.number().int().positive()
-const reservSchema = z.object({
+const createOrderSchema = z.object({
     eventId: z.number().int().positive(),
     email: z.email(),
     quantity: z.number().int().positive()
@@ -49,26 +50,35 @@ app.get('/events/:id', async (req, res) => {
 })
 
 app.post('/orders', async (req, res) => {
-    const result = reservSchema.safeParse(req.body);
-
-    if (!result.success) {
-        return res.status(400).json({ error: result.error.issues })
-    }
     const idempotencyKey = req.header('Idempotency-Key')?.trim();
     if (!idempotencyKey) {
         return res.status(400).json({ error: 'Header Idempotency-Key é obrigatório' });
     }
-    const { eventId, email, quantity } = result.data;
-    const orderResult = await createOrder(eventId, email, quantity, idempotencyKey)
-    if ('error' in orderResult) {
-        if (orderResult.error === 'NOT_FOUND') {
-            return res.status(404).json({ error: 'Evento não encontrado' });
-        }
-        return res.status(409).json({ error: 'Ingressos esgotados' });
+
+    const parsed = createOrderSchema.safeParse(req.body);
+    if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.issues });
     }
-    const status = orderResult.alreadyExisted ? 200 : 201;
-    return res.status(status).json(orderResult)
-})
+
+    const { eventId, email, quantity } = parsed.data;
+    const result = await createPendingOrder(eventId, email, quantity, idempotencyKey);
+
+    if ('error' in result) {
+        return res.status(404).json({ error: 'Evento não encontrado' });
+    }
+
+    if (result.alreadyExisted) {
+        return res.status(200).json(result.order);
+    }
+
+    await ordersQueue.add(
+        'process-order',
+        { orderId: result.order.id },
+        { jobId: `order-${result.order.id}` }
+    );
+
+    return res.status(202).json(result.order);
+});
 
 app.get('/orders/:id', async (req, res) => {
     const result = idSchema.safeParse(req.params.id)

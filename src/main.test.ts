@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, it, mock } from 'node:test';
 import type { PoolClient } from 'pg';
 import { db } from './database/connection';
-import { createOrder, createPendingOrder, getOrderById } from './repository/ordersRepository';
+import { createOrder, createPendingOrder, getOrderById, processOrder } from './repository/ordersRepository';
 
 type QueryResult = { rows: Record<string, unknown>[] };
 type QueryStep = QueryResult | Error;
@@ -295,5 +295,96 @@ describe('createPendingOrder', () => {
             () => createPendingOrder(10, 'cliente@exemplo.com', 1, 'err-key'),
             { message: 'database unavailable' }
         );
+    });
+});
+
+describe('processOrder', () => {
+    it('faz rollback e retorna IGNORED quando o pedido não existe', async () => {
+        const controlled = createClient([
+            { rows: [] },
+            { rows: [] },
+            { rows: [] },
+        ]);
+        mock.method(db, 'connect', async () => controlled.client);
+
+        const result = await processOrder(999);
+
+        assert.equal(result, 'IGNORED');
+        assert.match(controlled.queries[0]!.sql, /BEGIN/i);
+        assert.match(controlled.queries[1]!.sql, /SELECT\s+\*\s+FROM\s+orders\s+WHERE\s+id\s*=\s*\$1\s+FOR\s+UPDATE/i);
+        assert.match(controlled.queries[2]!.sql, /ROLLBACK/i);
+        assert.equal(controlled.wasReleased(), true);
+    });
+
+    it('faz rollback e retorna o status atual quando o pedido já não está PENDING (idempotência do worker)', async () => {
+        const controlled = createClient([
+            { rows: [] },
+            { rows: [{ id: 10, event_id: 1, quantity: 2, status: 'CONFIRMED' }] },
+            { rows: [] },
+        ]);
+        mock.method(db, 'connect', async () => controlled.client);
+
+        const result = await processOrder(10);
+
+        assert.equal(result, 'CONFIRMED');
+        assert.equal(controlled.queries.some(({ sql }) => /^\s*UPDATE\b/i.test(sql)), false);
+        assert.match(controlled.queries[2]!.sql, /ROLLBACK/i);
+        assert.equal(controlled.wasReleased(), true);
+    });
+
+    it('marca pedido como SOLD_OUT e faz commit sem debitar estoque quando saldo for insuficiente ou evento inexistente', async () => {
+        const controlled = createClient([
+            { rows: [] },
+            { rows: [{ id: 11, event_id: 2, quantity: 3, status: 'PENDING' }] },
+            { rows: [{ quantity: 2 }] },
+            { rows: [] },
+            { rows: [] },
+        ]);
+        mock.method(db, 'connect', async () => controlled.client);
+
+        const result = await processOrder(11);
+
+        assert.equal(result, 'SOLD_OUT');
+        assert.equal(controlled.queries.some(({ sql }) => /UPDATE\s+events/i.test(sql)), false);
+        assert.match(controlled.queries[3]!.sql, /UPDATE\s+orders\s+SET\s+status\s*=\s*'SOLD_OUT'/i);
+        assert.deepEqual(controlled.queries[3]!.params, [11]);
+        assert.match(controlled.queries[4]!.sql, /COMMIT/i);
+        assert.equal(controlled.wasReleased(), true);
+    });
+
+    it('debita estoque, marca pedido como CONFIRMED e confirma transação quando há saldo suficiente', async () => {
+        const controlled = createClient([
+            { rows: [] },
+            { rows: [{ id: 12, event_id: 3, quantity: 2, status: 'PENDING' }] },
+            { rows: [{ quantity: 5 }] },
+            { rows: [] },
+            { rows: [] },
+            { rows: [] },
+        ]);
+        mock.method(db, 'connect', async () => controlled.client);
+
+        const result = await processOrder(12);
+
+        assert.equal(result, 'CONFIRMED');
+        assert.match(controlled.queries[3]!.sql, /UPDATE\s+events\s+SET\s+quantity\s*=\s*quantity\s*-\s*\$1/i);
+        assert.deepEqual(controlled.queries[3]!.params, [2, 3]);
+        assert.match(controlled.queries[4]!.sql, /UPDATE\s+orders\s+SET\s+status\s*=\s*'CONFIRMED'/i);
+        assert.deepEqual(controlled.queries[4]!.params, [12]);
+        assert.match(controlled.queries[5]!.sql, /COMMIT/i);
+        assert.equal(controlled.wasReleased(), true);
+    });
+
+    it('faz rollback, libera conexão e relança erro inesperado para retry do BullMQ', async () => {
+        const controlled = createClient([
+            { rows: [] },
+            { rows: [{ id: 13, event_id: 4, quantity: 1, status: 'PENDING' }] },
+            new Error('db deadlock'),
+            { rows: [] },
+        ]);
+        mock.method(db, 'connect', async () => controlled.client);
+
+        await assert.rejects(() => processOrder(13), { message: 'db deadlock' });
+        assert.match(controlled.queries[controlled.queries.length - 1]!.sql, /ROLLBACK/i);
+        assert.equal(controlled.wasReleased(), true);
     });
 });
