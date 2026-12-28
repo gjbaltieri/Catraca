@@ -118,7 +118,7 @@ export async function createPendingOrder(
     }
 }
 
-export async function processOrder(orderId: number) {
+export async function processOrder(orderId: number): Promise<'CONFIRMED' | 'SOLD_OUT' | 'IGNORED' | 'PENDING'> {
     const client = await db.connect();
 
     try {
