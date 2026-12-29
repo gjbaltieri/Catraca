@@ -52,10 +52,21 @@ Crie um arquivo `.env` na raiz com base no [.env.example](.env.example):
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/catraca
 REDIS_HOST=127.0.0.1
 REDIS_PORT=6379
+# Alternativa para Redis em nuvem (ex.: Upstash / Render — suporta redis:// e rediss:// com TLS):
+# REDIS_URL=rediss://default:senha@host:6379
+
 PORT=3000
+# Opcional (deploy single-process, ex.: Render Free): sobe o Worker junto no processo da API
+# EMBED_WORKER=true
 ```
 
-> *Nota:* `PORT` é opcional (padrão `3000`). A conexão em [src/database/connection.ts](src/database/connection.ts) desativa SSL automaticamente para `localhost`/`127.0.0.1` e habilita SSL para bancos remotos em nuvem (ex.: Neon).
+| Variável | Padrão | Descrição |
+|---|---|---|
+| `DATABASE_URL` | — | String de conexão PostgreSQL (SSL desativado automaticamente em `localhost`/`127.0.0.1` e ativado em hosts remotos como Neon) |
+| `REDIS_HOST` / `REDIS_PORT` | `127.0.0.1` / `6379` | Host e porta do Redis local (usados quando `REDIS_URL` não está definida) |
+| `REDIS_URL` | — | URL completa do Redis gerenciado (`redis://` ou `rediss://` com TLS e autenticação) |
+| `PORT` | `3000` | Porta HTTP da API Express |
+| `EMBED_WORKER` | `false` | Quando `"true"`, inicia o Worker BullMQ dentro do mesmo processo da API (útil em planos gratuitos como Render Free, onde *background workers* separados são pagos) |
 
 ### 3. Banco de dados e Redis
 Suba o PostgreSQL (já aplicando o [schema.sql](schema.sql) na inicialização) e o Redis via Docker:
@@ -70,19 +81,32 @@ docker compose up -d
 npm install
 ```
 
-Em dois terminais:
+Em dois terminais (desenvolvimento com *hot reload*):
 
 ```bash
-# Terminal 1 — API HTTP (porta 3000)
+# Terminal 1 — API HTTP + Painel Web em http://localhost:3000
 npm run dev
 
 # Terminal 2 — Worker de processamento de pedidos
 npm run worker
 ```
 
+Em produção (sem `watch`):
+
+```bash
+# Processos separados (recomendado)
+npm start
+npm run start:worker
+
+# Ou em processo único (ex.: Render Free, definindo EMBED_WORKER=true no ambiente)
+npm start
+```
+
 ---
 
 ## Endpoints
+
+- `GET /` — Painel técnico web interativo ([public/index.html](public/index.html)) para simular rajadas concorrentes, testar idempotência e inspecionar eventos/pedidos.
 
 ### Eventos
 - `POST /events` — Cadastra um evento com body `{ name, price, quantity }` (`name` >= 3 chars, `price` >= 0, `quantity` inteiro >= 1). Retorna `201` com o registro criado (`id`, `eventname`, `price`, `quantity`, `created_at`).
@@ -192,7 +216,7 @@ catraca/
 │   ├── benchmark.ts                           # Teste de carga concorrente + verificação de estoque
 │   └── compact-reporter.mjs                   # Reporter compacto e colorido para node:test
 └── src/
-    ├── main.ts                                # API HTTP Express, validação Zod, /health e shutdown gracioso
+    ├── main.ts                                # API Express, Zod, /health, EMBED_WORKER e shutdown gracioso
     ├── main.test.ts                           # Testes unitários dos repositórios de pedidos e withTimeout (21 testes)
     ├── routes.test.ts                         # Testes E2E HTTP + Worker + Concorrência + DLQ + /health (24 testes)
     ├── database/
@@ -200,11 +224,11 @@ catraca/
     ├── helper/
     │   └── timeOut.ts                         # Utilitário de timeout para healthchecks de Postgres e Redis
     ├── queue/
-    │   └── ordersQueue.ts                     # Filas BullMQ (orders com retry exponencial e orders-dlq)
+    │   └── ordersQueue.ts                     # Filas BullMQ (REDIS_URL/TLS ou host/port, retry exponencial e orders-dlq)
     ├── repository/
     │   ├── eventsRepository.ts                # Criação e consulta de eventos
     │   ├── eventsRepository.test.ts           # Testes unitários de eventos (5 testes)
     │   └── ordersRepository.ts                # Pedido PENDING idempotente e processamento FOR UPDATE
     └── workers/
-        └── ordersWorker.ts                    # Consumidor BullMQ (concorrência 5), DLQ e shutdown gracioso
+        └── ordersWorker.ts                    # createOrdersWorker (standalone ou embutido), DLQ e shutdown gracioso
 ```

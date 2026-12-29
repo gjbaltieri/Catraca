@@ -6,7 +6,8 @@ import { createPendingOrder, getOrderById } from './repository/ordersRepository'
 import { ordersDlq, ordersQueue } from './queue/ordersQueue'
 import path from 'path'
 import { db } from './database/connection'
-import { withTimeout } from './helper/timeOut';
+import { withTimeout } from './helper/timeOut'
+import { createOrdersWorker } from './workers/ordersWorker'
 
 const app = express()
 const publicPath = path.join(import.meta.dirname, '..', 'public')
@@ -146,6 +147,10 @@ const server = app.listen(PORT, () => {
     console.log(`listen ${PORT}`)
 })
 
+// Se EMBED_WORKER=true (usado no Render Free, onde worker separado é pago),
+// sobe o worker de pedidos junto no mesmo processo da API. Localmente eles continuam separados.
+const embeddedWorker = process.env.EMBED_WORKER === 'true' ? createOrdersWorker() : null
+
 let isShuttingDown = false
 
 async function shutdown(signal: string) {
@@ -157,6 +162,9 @@ async function shutdown(signal: string) {
         await new Promise<void>((resolve, reject) => {
             server.close((err) => (err ? reject(err) : resolve()))
         })
+        if (embeddedWorker) {
+            await embeddedWorker.close()
+        }
         await ordersQueue.close()
         await ordersDlq.close()
         await db.end()
