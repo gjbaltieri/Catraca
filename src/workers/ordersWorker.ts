@@ -1,6 +1,7 @@
 import { Worker } from 'bullmq'
 import { redisConnection, ordersDlq } from '../queue/ordersQueue'
 import { processOrder } from '../repository/ordersRepository'
+import { db } from '../database/connection';
 
 
 const worker = new Worker(
@@ -38,3 +39,24 @@ worker.on('failed', async (job, err) => { //envia a falha definitiva para o DLQ 
 })
 
 console.log('Worker de pedidos rodando...')
+
+let isShuttingDown = false
+
+async function shutdown(signal: string) {
+    if (isShuttingDown) return
+    isShuttingDown = true
+    console.log(`\nRecebido ${signal}. Aguardando jobs em andamento...`)
+
+    try {
+        await worker.close()
+        await ordersDlq.close()
+        await db.end()
+        process.exit(0)
+    } catch (err) {
+        console.error('Erro ao encerrar Worker:', err)
+        process.exit(1)
+    }
+}
+
+process.on('SIGINT', () => shutdown('SIGINT'))
+process.on('SIGTERM', () => shutdown('SIGTERM'))

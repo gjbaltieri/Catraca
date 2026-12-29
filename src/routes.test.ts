@@ -3,6 +3,7 @@
 import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
+import net from 'node:net';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { db } from './database/connection';
@@ -24,7 +25,9 @@ interface OrderRow {
     idempotency_key: string;
 }
 
-async function startServerProcess(): Promise<{ child: ChildProcess; baseUrl: string }> {
+async function startServerProcess(
+    envOverrides?: NodeJS.ProcessEnv
+): Promise<{ child: ChildProcess; baseUrl: string }> {
     const tsxCli = path.resolve(process.cwd(), 'node_modules/tsx/dist/cli.mjs');
     const bootstrap = `
 import http from 'node:http';
@@ -47,6 +50,7 @@ import('./src/main.ts').catch((err) => {
 `;
     const child = spawn(process.execPath, [tsxCli, '-e', bootstrap], {
         cwd: process.cwd(),
+        env: envOverrides ? { ...process.env, ...envOverrides } : process.env,
         stdio: ['ignore', 'pipe', 'pipe'],
     });
 
@@ -758,6 +762,108 @@ describe('Catraca API — Testes de Integração HTTP + Fila/Worker', () => {
                     const dlqJob = await ordersDlq.getJob(dlqEntry.id);
                     await dlqJob?.remove().catch(() => { });
                 }
+            }
+        });
+    });
+
+    describe('Healthcheck (/health)', () => {
+        interface HealthResponse {
+            status: 'ok' | 'degraded';
+            postgres: 'up' | 'down';
+            redis: 'up' | 'down';
+            timestamp: string;
+        }
+
+        it('GET /health deve retornar 200 com status ok quando PostgreSQL e Redis estiverem ativos', async () => {
+            // Arrange / Act
+            const res = await requestJson<HealthResponse>('/health');
+
+            // Assert
+            assert.equal(res.status, 200);
+            assert.equal(res.body.status, 'ok');
+            assert.equal(res.body.postgres, 'up');
+            assert.equal(res.body.redis, 'up');
+            assert.ok(!Number.isNaN(Date.parse(res.body.timestamp)));
+        });
+
+        it('GET /health deve retornar 503 degraded (postgres=down) quando PostgreSQL estiver indisponível (conexão recusada)', async () => {
+            // Arrange
+            const isolated = await startServerProcess({
+                DATABASE_URL: 'postgresql://postgres:postgres@127.0.0.1:59999/catraca',
+            });
+
+            try {
+                // Act
+                const res = await fetch(`${isolated.baseUrl}/health`);
+                const body = (await res.json()) as HealthResponse;
+
+                // Assert
+                assert.equal(res.status, 503);
+                assert.equal(body.status, 'degraded');
+                assert.equal(body.postgres, 'down');
+                assert.equal(body.redis, 'up');
+                assert.ok(!Number.isNaN(Date.parse(body.timestamp)));
+            } finally {
+                await stopProcess(isolated.child);
+            }
+        });
+
+        it('GET /health deve retornar 503 degraded (postgres=down) por timeout quando PostgreSQL aceitar conexão e não responder', async () => {
+            // Arrange: servidor TCP que aceita a conexão e fica em silêncio (sem handshake)
+            const sockets = new Set<net.Socket>();
+            const hangingServer = net.createServer((socket) => {
+                sockets.add(socket);
+                socket.on('error', () => { });
+                socket.on('close', () => sockets.delete(socket));
+            });
+            await new Promise<void>((resolve) => hangingServer.listen(0, '127.0.0.1', resolve));
+            const { port } = hangingServer.address() as net.AddressInfo;
+
+            const isolated = await startServerProcess({
+                DATABASE_URL: `postgresql://postgres:postgres@127.0.0.1:${port}/catraca`,
+            });
+
+            try {
+                // Act
+                const startedAt = performance.now();
+                const res = await fetch(`${isolated.baseUrl}/health`);
+                const elapsed = performance.now() - startedAt;
+                const body = (await res.json()) as HealthResponse;
+
+                // Assert
+                assert.equal(res.status, 503);
+                assert.equal(body.status, 'degraded');
+                assert.equal(body.postgres, 'down');
+                assert.equal(body.redis, 'up');
+                assert.ok(elapsed >= 1900 && elapsed < 5000, `Esperado timeout próximo de 2000ms, levou ${elapsed.toFixed(0)}ms`);
+                assert.ok(!Number.isNaN(Date.parse(body.timestamp)));
+            } finally {
+                await stopProcess(isolated.child);
+                for (const s of sockets) s.destroy();
+                await new Promise<void>((resolve) => hangingServer.close(() => resolve()));
+            }
+        });
+
+        it('GET /health deve retornar 503 degraded (redis=down) quando Redis estiver indisponível (timeout)', async () => {
+            // Arrange
+            const isolated = await startServerProcess({
+                REDIS_HOST: '127.0.0.1',
+                REDIS_PORT: '59999',
+            });
+
+            try {
+                // Act
+                const res = await fetch(`${isolated.baseUrl}/health`);
+                const body = (await res.json()) as HealthResponse;
+
+                // Assert
+                assert.equal(res.status, 503);
+                assert.equal(body.status, 'degraded');
+                assert.equal(body.postgres, 'up');
+                assert.equal(body.redis, 'down');
+                assert.ok(!Number.isNaN(Date.parse(body.timestamp)));
+            } finally {
+                await stopProcess(isolated.child);
             }
         });
     });

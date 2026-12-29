@@ -3,6 +3,7 @@ import { afterEach, describe, it, mock } from 'node:test';
 import type { PoolClient } from 'pg';
 import { db } from './database/connection';
 import { createOrder, createPendingOrder, getOrderById, processOrder } from './repository/ordersRepository';
+import { withTimeout } from './helper/timeOut';
 
 type QueryResult = { rows: Record<string, unknown>[] };
 type QueryStep = QueryResult | Error;
@@ -386,5 +387,27 @@ describe('processOrder', () => {
         await assert.rejects(() => processOrder(13), { message: 'db deadlock' });
         assert.match(controlled.queries[controlled.queries.length - 1]!.sql, /ROLLBACK/i);
         assert.equal(controlled.wasReleased(), true);
+    });
+});
+
+describe('withTimeout', () => {
+    it('resolve com o valor original quando a promise termina antes do limite', async () => {
+        const result = await withTimeout(Promise.resolve('ok'), 100, 'Postgres');
+        assert.equal(result, 'ok');
+    });
+
+    it('propaga o erro original quando a promise rejeita antes do limite', async () => {
+        await assert.rejects(
+            () => withTimeout(Promise.reject(new Error('falha direta')), 100, 'Postgres'),
+            { message: 'falha direta' }
+        );
+    });
+
+    it('rejeita com "<label> timeout" quando excede o tempo limite', async () => {
+        const neverResolves = new Promise(() => {});
+        await assert.rejects(
+            () => withTimeout(neverResolves, 20, 'Redis'),
+            { message: 'Redis timeout' }
+        );
     });
 });

@@ -111,7 +111,7 @@ export async function createPendingOrder(
         }
 
         if (err.code === '23503') {
-            return { error: 'NOT_FOUND' as const } //erro se a idempotency_key não existir
+            return { error: 'NOT_FOUND' as const } //erro se o event_id não existir
         }
 
         throw err;
