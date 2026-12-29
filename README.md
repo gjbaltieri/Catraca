@@ -1,5 +1,7 @@
 # Catraca
 
+[![CI](https://github.com/gjbaltieri/catraca/actions/workflows/ci.yml/badge.svg)](https://github.com/gjbaltieri/catraca/actions/workflows/ci.yml)
+
 API de venda e reserva de ingressos projetada para **alta concorrência**, **idempotência** e **zero overselling**, utilizando **Node.js + TypeScript**, **Express**, **PostgreSQL** e **BullMQ + Redis**.
 
 ---
@@ -95,14 +97,19 @@ npm run worker
 - `GET /orders/:id` — Consulta o status do pedido (`PENDING`, `CONFIRMED` ou `SOLD_OUT`).
 - `GET /dlq` — Lista jobs que esgotaram todas as tentativas e foram movidos para a Dead Letter Queue (`orders-dlq`).
 
+### Saúde e Observabilidade
+- `GET /health` — Verifica conectividade ativa com o PostgreSQL (`SELECT 1`) e com o Redis/BullMQ (ambos com timeout de `2s` via `withTimeout`).
+  - `200 OK`: `{ status: "ok", postgres: "up", redis: "up", timestamp }`.
+  - `503 Service Unavailable`: `{ status: "degraded", postgres: "up" | "down", redis: "up" | "down", timestamp }` quando alguma dependência está indisponível ou excede o timeout.
+
 ---
 
 ## Testes
 
-A suíte conta com **43 testes em 11 suítes** (**23 unitários** em 5 suítes + **20 de integração E2E** em 6 suítes).
+A suíte conta com **50 testes em 13 suítes** (**26 unitários** em 6 suítes + **24 de integração E2E** em 7 suítes).
 
 ### Testes unitários (sem Docker / banco / Redis)
-Executam [src/main.test.ts](src/main.test.ts) e [src/repository/eventsRepository.test.ts](src/repository/eventsRepository.test.ts) com mocks em memória (`~500 ms`), sem depender de infraestrutura externa:
+Executam [src/main.test.ts](src/main.test.ts) e [src/repository/eventsRepository.test.ts](src/repository/eventsRepository.test.ts) com mocks em memória (`~300 ms`), sem depender de infraestrutura externa:
 
 ```bash
 npm test
@@ -111,15 +118,15 @@ npm run test:unit
 ```
 
 ### Testes de integração E2E e suíte completa (requer PostgreSQL + Redis ativos)
-Os testes em [src/routes.test.ts](src/routes.test.ts) sobem processos reais da API e do Worker contra PostgreSQL e Redis reais para validar comportamentos que mocks não conseguem provar: lock pessimista (`SELECT ... FOR UPDATE`), constraints de banco (`23505` de idempotência e `23503` de chave estrangeira), disputa simultânea de 50 compradores no BullMQ e encaminhamento para a `orders-dlq`.
+Os testes em [src/routes.test.ts](src/routes.test.ts) sobem processos reais da API e do Worker contra PostgreSQL e Redis reais para validar comportamentos que mocks não conseguem provar: lock pessimista (`SELECT ... FOR UPDATE`), constraints de banco (`23505` de idempotência e `23503` de chave estrangeira), disputa simultânea de 50 compradores no BullMQ, encaminhamento para a `orders-dlq` e degradação/timeout de `GET /health`.
 
 Garanta que `docker compose up -d` (ou suas instâncias locais/cloud) esteja em execução antes de rodar:
 
 ```bash
-# Somente integração E2E (20 testes)
+# Somente integração E2E (24 testes)
 npm run test:e2e
 
-# Suíte completa: unitários + E2E (43 testes)
+# Suíte completa: unitários + E2E (50 testes)
 npm run test:all
 
 # Suíte completa com saída resumida
@@ -171,20 +178,27 @@ Definido em [schema.sql](schema.sql):
 
 ```text
 catraca/
+├── .github/
+│   └── workflows/
+│       └── ci.yml                             # CI no GitHub Actions (tsc, unitários e E2E com Postgres + Redis)
 ├── docker-compose.yml                         # PostgreSQL 16 (aplica schema.sql) + Redis 7
-├── schema.sql                                 # Tabelas events e orders com constraints
+├── schema.sql                                 # Tabelas events e orders com constraints e índices
 ├── .env.example                               # Exemplo de variáveis de ambiente
 ├── package.json
 ├── tsconfig.json
+├── public/
+│   └── index.html                             # Painel técnico interativo de concorrência
 ├── scripts/
 │   ├── benchmark.ts                           # Teste de carga concorrente + verificação de estoque
 │   └── compact-reporter.mjs                   # Reporter compacto e colorido para node:test
 └── src/
-    ├── main.ts                                # API HTTP Express + validação Zod
-    ├── main.test.ts                           # Testes unitários dos repositórios de pedidos (18 testes)
-    ├── routes.test.ts                         # Testes E2E HTTP + Worker + Concorrência + DLQ (20 testes)
+    ├── main.ts                                # API HTTP Express, validação Zod, /health e shutdown gracioso
+    ├── main.test.ts                           # Testes unitários dos repositórios de pedidos e withTimeout (21 testes)
+    ├── routes.test.ts                         # Testes E2E HTTP + Worker + Concorrência + DLQ + /health (24 testes)
     ├── database/
     │   └── connection.ts                      # Pool PostgreSQL com detecção automática de SSL
+    ├── helper/
+    │   └── timeOut.ts                         # Utilitário de timeout para healthchecks de Postgres e Redis
     ├── queue/
     │   └── ordersQueue.ts                     # Filas BullMQ (orders com retry exponencial e orders-dlq)
     ├── repository/
@@ -192,5 +206,5 @@ catraca/
     │   ├── eventsRepository.test.ts           # Testes unitários de eventos (5 testes)
     │   └── ordersRepository.ts                # Pedido PENDING idempotente e processamento FOR UPDATE
     └── workers/
-        └── ordersWorker.ts                    # Consumidor BullMQ (concorrência 5) e roteamento para DLQ
+        └── ordersWorker.ts                    # Consumidor BullMQ (concorrência 5), DLQ e shutdown gracioso
 ```
