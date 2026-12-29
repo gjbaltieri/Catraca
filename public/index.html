@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR" data-theme="dark">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,8 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap"
-    rel="stylesheet"
-  />
+    rel="stylesheet" />
   <style>
     :root {
       --br-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
@@ -55,7 +55,9 @@
       --br-focus-ring: 0 0 0 2px #FFFFFF, 0 0 0 4px #A45236;
     }
 
-    *, *::before, *::after {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
     }
 
@@ -224,7 +226,8 @@
       box-shadow: var(--br-focus-ring);
     }
 
-    input, select {
+    input,
+    select {
       font-family: var(--br-font-sans);
       background: var(--br-surface-alt);
       color: var(--br-text);
@@ -799,18 +802,37 @@
       min-width: 44px;
     }
 
-    .term-lvl.is-info { color: var(--br-muted); }
-    .term-lvl.is-http { color: var(--br-primary); }
-    .term-lvl.is-poll { color: var(--br-primary); }
-    .term-lvl.is-ok { color: var(--br-positive); }
-    .term-lvl.is-err { color: var(--br-negative); }
+    .term-lvl.is-info {
+      color: var(--br-muted);
+    }
+
+    .term-lvl.is-http {
+      color: var(--br-primary);
+    }
+
+    .term-lvl.is-poll {
+      color: var(--br-primary);
+    }
+
+    .term-lvl.is-ok {
+      color: var(--br-positive);
+    }
+
+    .term-lvl.is-err {
+      color: var(--br-negative);
+    }
 
     .term-msg {
       color: var(--br-text);
     }
 
-    .term-msg.is-err { color: var(--br-negative); }
-    .term-msg.is-ok { color: var(--br-positive); }
+    .term-msg.is-err {
+      color: var(--br-negative);
+    }
+
+    .term-msg.is-ok {
+      color: var(--br-positive);
+    }
 
     /* Suíte de testes automatizados */
     .btn-sm {
@@ -890,6 +912,7 @@
     }
 
     @media (max-width: 1080px) {
+
       .grid-2,
       .grid-log-dlq {
         grid-template-columns: 1fr;
@@ -921,13 +944,16 @@
     }
   </style>
 </head>
+
 <body>
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path
+              d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
           </svg>
         </span>
         <div>
@@ -938,8 +964,10 @@
 
       <div class="topbar-actions">
         <span id="global-status-chip" class="status-chip">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
           </svg>
           <span id="global-status-text">Pronto para disparo</span>
         </span>
@@ -953,12 +981,17 @@
     <!-- BLOCO 1 — EVENTO E ESTOQUE AO VIVO -->
     <div class="section-divider">
       <span class="section-label">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>
-          <path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path
+            d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+          <path d="M13 5v2" />
+          <path d="M13 17v2" />
+          <path d="M13 11v2" />
         </svg>
         Bloco 1 · Evento e Estoque ao Vivo
-        <button type="button" class="help-btn" data-help-topic="event" aria-label="Ajuda sobre Evento e estoque" aria-expanded="false"></button>
+        <button type="button" class="help-btn" data-help-topic="event" aria-label="Ajuda sobre Evento e estoque"
+          aria-expanded="false"></button>
       </span>
       <span class="section-hint">GET /events · GET /events/:id · POST /events</span>
     </div>
@@ -968,8 +1001,12 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 2v4"/><path d="M16 2v4"/>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="18" height="18" x="3" y="4" rx="2" />
+                <path d="M3 10h18" />
+                <path d="M8 2v4" />
+                <path d="M16 2v4" />
               </svg>
               Cenário Selecionado
             </h2>
@@ -983,9 +1020,12 @@
             <select id="event-select"></select>
           </div>
           <button id="refresh-events-btn" type="button" title="Recarregar lista de eventos">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
-              <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+              <path d="M21 3v5h-5" />
+              <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+              <path d="M8 16H3v5" />
             </svg>
             Atualizar
           </button>
@@ -1007,8 +1047,10 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 12h14"/><path d="M12 5v14"/>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="M12 5v14" />
               </svg>
               Criar Novo Cenário de Teste
             </h2>
@@ -1032,10 +1074,13 @@
             </div>
           </div>
           <div class="form-actions">
-            <span id="create-event-msg" class="inline-msg">Padrão: Show Catraca · R$ 100,00 · 20 ingressos (máx. 10.000)</span>
+            <span id="create-event-msg" class="inline-msg">Padrão: Show Catraca · R$ 100,00 · 20 ingressos (máx.
+              10.000)</span>
             <button id="create-event-btn" type="submit" class="btn-primary">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 12h14"/><path d="M12 5v14"/>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="M12 5v14" />
               </svg>
               Criar evento
             </button>
@@ -1047,11 +1092,13 @@
     <!-- BLOCO 2 — DISPARO DE PEDIDOS CONCORRENTES -->
     <div class="section-divider">
       <span class="section-label">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
         </svg>
         Bloco 2 · Disparo de Pedidos Concorrentes
-        <button type="button" class="help-btn" data-help-topic="dispatch" aria-label="Ajuda sobre Disparo concorrente" aria-expanded="false"></button>
+        <button type="button" class="help-btn" data-help-topic="dispatch" aria-label="Ajuda sobre Disparo concorrente"
+          aria-expanded="false"></button>
       </span>
       <span class="section-hint">Limites da demonstração: até 2.000 compradores/rodada · até 50 em paralelo</span>
     </div>
@@ -1059,30 +1106,36 @@
     <section class="card" aria-label="Disparo de pedidos concorrentes">
       <div class="dispatch-bar">
         <button type="button" class="btn-primary" data-dispatch-count="10" data-dispatch-mode="unique">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
           </svg>
           Disparar 10 pedidos
         </button>
         <button type="button" class="btn-primary" data-dispatch-count="50" data-dispatch-mode="unique">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
           </svg>
           Disparar 50 pedidos
         </button>
         <button type="button" class="btn-primary" data-dispatch-count="100" data-dispatch-mode="unique">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
           </svg>
           Disparar 100 pedidos
         </button>
         <button type="button" data-dispatch-count="5" data-dispatch-mode="idempotency">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z" />
+            <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
           </svg>
           5x mesma Idempotency-Key
         </button>
-        <button type="button" class="help-btn" data-help-topic="idempotency" aria-label="Ajuda sobre Idempotência" aria-expanded="false"></button>
+        <button type="button" class="help-btn" data-help-topic="idempotency" aria-label="Ajuda sobre Idempotência"
+          aria-expanded="false"></button>
       </div>
 
       <form id="custom-dispatch-form" class="custom-dispatch-row" novalidate>
@@ -1093,13 +1146,15 @@
         <div>
           <label for="custom-concurrency" class="title-with-help">
             Concorrência paralela no navegador (1 a 50)
-            <button type="button" class="help-btn" data-help-topic="concurrency" aria-label="Ajuda sobre Concorrência paralela" aria-expanded="false"></button>
+            <button type="button" class="help-btn" data-help-topic="concurrency"
+              aria-label="Ajuda sobre Concorrência paralela" aria-expanded="false"></button>
           </label>
           <input id="custom-concurrency" type="number" value="12" min="1" max="50" step="1" required />
         </div>
         <button id="custom-dispatch-btn" type="submit" class="btn-primary">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
           </svg>
           Disparar requisições
         </button>
@@ -1119,7 +1174,8 @@
       </div>
 
       <div class="dispatch-metrics">
-        <span class="dispatch-metric">Medição do navegador — Duração do disparo: <strong id="metric-duration">—</strong></span>
+        <span class="dispatch-metric">Medição do navegador — Duração do disparo: <strong
+            id="metric-duration">—</strong></span>
         <span class="dispatch-metric">Processamento total: <strong id="metric-total-duration">—</strong></span>
         <span class="dispatch-metric">Taxa observada pelo navegador: <strong id="metric-rps">—</strong></span>
         <span class="dispatch-metric">202 Accepted: <strong id="metric-202">0</strong></span>
@@ -1133,12 +1189,18 @@
     <!-- BLOCO 3 — MONITORAMENTO EM TEMPO REAL -->
     <div class="section-divider">
       <span class="section-label">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+          <path d="M18 17V9" />
+          <path d="M13 17V5" />
+          <path d="M8 17v-3" />
         </svg>
         Bloco 3 · Monitoramento da Rodada em Tempo Real
-        <button type="button" class="help-btn" data-help-topic="monitoring" aria-label="Ajuda sobre Monitoramento" aria-expanded="false"></button>
-        <button type="button" class="help-btn" data-help-topic="overselling" aria-label="Ajuda sobre Overselling" aria-expanded="false"></button>
+        <button type="button" class="help-btn" data-help-topic="monitoring" aria-label="Ajuda sobre Monitoramento"
+          aria-expanded="false"></button>
+        <button type="button" class="help-btn" data-help-topic="overselling" aria-label="Ajuda sobre Overselling"
+          aria-expanded="false"></button>
       </span>
       <span class="section-hint">Polling rotativo 400 ms (até 20 PENDING/ciclo) · Sem sobreposição</span>
     </div>
@@ -1149,8 +1211,10 @@
           <div class="kpi-top">
             <span class="kpi-title">HTTP recebidos</span>
             <span class="kpi-icon" aria-hidden="true">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17 17 7" />
+                <path d="M7 7h10v10" />
               </svg>
             </span>
           </div>
@@ -1162,8 +1226,10 @@
           <div class="kpi-top">
             <span class="kpi-title">PENDING</span>
             <span class="kpi-icon" aria-hidden="true">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
               </svg>
             </span>
           </div>
@@ -1175,8 +1241,10 @@
           <div class="kpi-top">
             <span class="kpi-title">CONFIRMED</span>
             <span class="kpi-icon" aria-hidden="true">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <path d="m9 12 2 2 4-4" />
               </svg>
             </span>
           </div>
@@ -1188,8 +1256,10 @@
           <div class="kpi-top">
             <span class="kpi-title">SOLD_OUT</span>
             <span class="kpi-icon" aria-hidden="true">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <path d="m4.9 4.9 14.2 14.2" />
               </svg>
             </span>
           </div>
@@ -1207,9 +1277,13 @@
     <!-- BLOCO 4 — LOG E DLQ -->
     <div class="section-divider">
       <span class="section-label">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/>
-          <path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+          <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+          <path d="M10 9H8" />
+          <path d="M16 13H8" />
+          <path d="M16 17H8" />
         </svg>
         Bloco 4 · Log da Rodada e Dead Letter Queue
       </span>
@@ -1221,9 +1295,14 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/>
-                <line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="8" x2="21" y1="6" y2="6" />
+                <line x1="8" x2="21" y1="12" y2="12" />
+                <line x1="8" x2="21" y1="18" y2="18" />
+                <line x1="3" x2="3.01" y1="6" y2="6" />
+                <line x1="3" x2="3.01" y1="12" y2="12" />
+                <line x1="3" x2="3.01" y1="18" y2="18" />
               </svg>
               Últimos Pedidos da Rodada
             </h2>
@@ -1252,20 +1331,26 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/>
-                <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/>
-                <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path
+                  d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" />
+                <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" />
+                <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" />
               </svg>
               Dead Letter Queue (orders-dlq)
-              <button type="button" class="help-btn" data-help-topic="dlq" aria-label="Ajuda sobre DLQ" aria-expanded="false"></button>
+              <button type="button" class="help-btn" data-help-topic="dlq" aria-label="Ajuda sobre DLQ"
+                aria-expanded="false"></button>
             </h2>
             <div class="card-subtitle">Contagem via GET /dlq (conteúdo interno dos jobs oculto)</div>
           </div>
           <button id="refresh-dlq-btn" type="button" class="btn-ghost" title="Consultar DLQ">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
-              <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+              <path d="M21 3v5h-5" />
+              <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+              <path d="M8 16H3v5" />
             </svg>
           </button>
         </div>
@@ -1278,7 +1363,8 @@
           <span id="dlq-badge" class="tag">SAUDÁVEL</span>
         </div>
         <div class="inline-msg">
-          Jobs que falham após 3 tentativas com backoff exponencial no Worker são encaminhados para a fila <span class="mono">orders-dlq</span>.
+          Jobs que falham após 3 tentativas com backoff exponencial no Worker são encaminhados para a fila <span
+            class="mono">orders-dlq</span>.
         </div>
       </div>
     </section>
@@ -1288,13 +1374,17 @@
       <div class="card-header">
         <div>
           <h2 class="card-title">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="4 17 10 11 4 5" />
+              <line x1="12" x2="20" y1="19" y2="19" />
             </svg>
             Log em Tempo Real (Console da Sessão)
-            <button type="button" class="help-btn" data-help-topic="terminal" aria-label="Ajuda sobre Log de processamento" aria-expanded="false"></button>
+            <button type="button" class="help-btn" data-help-topic="terminal"
+              aria-label="Ajuda sobre Log de processamento" aria-expanded="false"></button>
           </h2>
-          <div class="card-subtitle">Eventos reais de disparo HTTP, mudanças de status no polling, erros e validação de overselling</div>
+          <div class="card-subtitle">Eventos reais de disparo HTTP, mudanças de status no polling, erros e validação de
+            overselling</div>
         </div>
         <div class="terminal-actions">
           <label class="checkbox-inline">
@@ -1302,8 +1392,11 @@
             Rolagem automática
           </label>
           <button id="clear-terminal-btn" type="button" class="btn-ghost btn-sm">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h18" />
+              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
             </svg>
             Limpar log
           </button>
@@ -1315,11 +1408,14 @@
     <!-- BLOCO 5 — CENÁRIOS DE TESTE AUTOMATIZADOS -->
     <div class="section-divider">
       <span class="section-label">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 11l3 3L22 4" />
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
         </svg>
         Bloco 5 · Cenários de Teste Automatizados (Eventos Isolados)
-        <button type="button" class="help-btn" data-help-topic="tests" aria-label="Ajuda sobre Testes automatizados" aria-expanded="false"></button>
+        <button type="button" class="help-btn" data-help-topic="tests" aria-label="Ajuda sobre Testes automatizados"
+          aria-expanded="false"></button>
       </span>
       <span class="section-hint">Cada cenário cria um evento exclusivo via POST /events antes de executar</span>
     </div>
@@ -1328,16 +1424,18 @@
       <div class="card-header">
         <div>
           <h2 class="card-title">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polygon points="6 3 20 12 6 21 6 3"/>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="6 3 20 12 6 21 6 3" />
             </svg>
             Suíte de Verificação End-to-End
           </h2>
           <div class="card-subtitle">Execução individual ou sequencial contra a API e Worker reais</div>
         </div>
         <button id="run-all-tests-btn" type="button" class="btn-primary">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="6 3 20 12 6 21 6 3"/>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="6 3 20 12 6 21 6 3" />
           </svg>
           Executar todos em sequência
         </button>
@@ -1365,8 +1463,10 @@
     <div class="help-popover-hdr">
       <h3 id="help-popover-title" class="help-popover-title"></h3>
       <button id="help-popover-close" type="button" class="help-btn" aria-label="Fechar ajuda">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
         </svg>
       </button>
     </div>
@@ -2753,4 +2853,5 @@
     })();
   </script>
 </body>
+
 </html>
